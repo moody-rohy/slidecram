@@ -94,9 +94,12 @@ function toAiError(err: unknown): AiError {
 }
 
 /** Generate structured JSON with the first model that works. */
+export type ImagePart = { mimeType: string; data: string };
+
 export async function generateJson(opts: {
   system: string;
   user: string;
+  images?: ImagePart[];
   schema: unknown;
   temperature?: number;
 }): Promise<{ data: unknown; model: string }> {
@@ -107,7 +110,9 @@ export async function generateJson(opts: {
       const res = await withRetry(() =>
         ai().models.generateContent({
           model,
-          contents: opts.user,
+          contents: opts.images?.length
+            ? [{ role: "user", parts: [{ text: opts.user }, ...opts.images.map((img) => ({ inlineData: img }))] }]
+            : opts.user,
           config: {
             systemInstruction: opts.system,
             responseMimeType: "application/json",

@@ -5,15 +5,17 @@
  * compared across prompt versions later.
  */
 import * as concepts from "./concepts.v2";
-import * as cards from "./cards.v1";
+import * as cards from "./cards.v2";
 import * as regenerate from "./regenerate.v1";
+import * as vision from "./vision.v1";
 
-export const prompts = { concepts, cards, regenerate };
+export const prompts = { concepts, cards, regenerate, vision };
 
 export const promptVersions = {
   concepts: concepts.version,
   cards: cards.version,
   regenerate: regenerate.version,
+  vision: vision.version,
 };
 
 /** Fill {{placeholders}}. Unknown placeholders throw so typos fail loudly. */

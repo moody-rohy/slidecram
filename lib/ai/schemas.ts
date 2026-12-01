@@ -18,7 +18,7 @@ export const ConceptSchema = z.object({
 
 export const ConceptsResponse = z.object({ concepts: z.array(z.unknown()) });
 
-export const CardKindSchema = z.enum(["definition", "comparison", "process", "formula", "list", "acronym", "mnemonic"]);
+export const CardKindSchema = z.enum(["definition", "comparison", "process", "formula", "list", "acronym", "mnemonic", "cloze"]);
 
 export const GeneratedCardSchema = z.object({
   front: text(200),
@@ -58,9 +58,33 @@ export const CardEditSchema = z.object({
 /** Extracted pages sent from the browser to /api/generate. */
 export const GenerateRequestSchema = z.object({
   title: z.string().trim().min(1).max(120),
+  style: z.enum(["quick", "full"]).default("full"),
+  cloze: z.boolean().default(false),
   totalPages: z.number().int().min(1).max(150),
   pages: z
     .array(z.object({ page: z.number().int().min(1).max(150), text: z.string().max(20_000) }))
     .min(1)
     .max(150),
+});
+
+/** Slide images sent from the browser to /api/vision (JPEG data URLs). */
+export const VisionRequestSchema = z.object({
+  mode: z.enum(["ocr", "diagram"]),
+  images: z
+    .array(
+      z.object({
+        page: z.number().int().min(1).max(150),
+        dataUrl: z.string().regex(/^data:image\/(jpeg|png|webp);base64,/).max(900_000),
+      }),
+    )
+    .min(1)
+    .max(6),
+});
+
+export const VisionResponse = z.object({
+  pages: z.array(z.object({ page: z.coerce.number().int(), text: z.string().max(8000) })),
+});
+
+export const MergeRequestSchema = z.object({
+  ids: z.array(z.string().regex(/^[0-9a-f-]{36}$/i)).min(2).max(10),
 });

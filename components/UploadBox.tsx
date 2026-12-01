@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProgressEvent } from "@/lib/types";
-import { MAX_BYTES, PdfError, PDF_ERRORS, extractPages } from "@/lib/pdf/extract";
+import type { DeckStyle, ProgressEvent } from "@/lib/types";
+import { MAX_BYTES, PdfError, PDF_ERRORS } from "@/lib/pdf/extract";
+import { readPdfForUpload } from "@/lib/pdf/browser";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
 
@@ -20,6 +21,8 @@ export function UploadBox() {
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [stage, setStage] = useState<(typeof STAGES)[number] | null>(null);
+  const [style, setStyle] = useState<DeckStyle>("full");
+  const [cloze, setCloze] = useState(false);
   const busy = status.kind === "working";
 
   async function handle(file: File) {
@@ -36,13 +39,13 @@ export function UploadBox() {
     setStage("reading");
     setStatus({ kind: "working", message: "Reading slides…" });
     try {
-      const { totalPages, pages } = await extractPages(await file.arrayBuffer());
+      const { totalPages, pages } = await readPdfForUpload(await file.arrayBuffer(), (message) => setStatus({ kind: "working", message }));
       const title = file.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim().slice(0, 120) || "Lecture slides";
 
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, totalPages, pages: pages.map((p) => ({ page: p.page, text: p.text.slice(0, 20_000) })) }),
+        body: JSON.stringify({ title, totalPages, style, cloze, pages: pages.map((p) => ({ page: p.page, text: p.text.slice(0, 20_000) })) }),
       });
       if (!res.ok || !res.body) {
         const err = await res.json().catch(() => null);
@@ -95,6 +98,34 @@ export function UploadBox() {
 
   return (
     <div>
+      {!busy && (
+        <div className="mb-5 flex flex-col items-center gap-3">
+          <div role="radiogroup" aria-label="Deck size" className="grid w-full max-w-sm grid-cols-2 gap-1 rounded-full bg-surface-2 p-1 text-sm">
+            {(
+              [
+                ["quick", "Quick revision", "about 20 cards"],
+                ["full", "Full exam prep", "up to 60 cards"],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={style === value}
+                onClick={() => setStyle(value)}
+                className={`rounded-full px-3 py-1.5 leading-tight ${style === value ? "bg-surface font-medium shadow-tile" : "text-muted hover:text-text"}`}
+              >
+                {label}
+                <span className="block text-[11px] text-muted">{hint}</span>
+              </button>
+            ))}
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={cloze} onChange={(e) => setCloze(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+            Include fill-in-the-blank cards
+          </label>
+        </div>
+      )}
       <div
         onDragOver={(e) => {
           e.preventDefault();

@@ -24,7 +24,7 @@ export class PdfError extends Error {
 export const PDF_ERRORS = {
   "too-large": "This file is over 25 MB. Try exporting the slides as PDF again with \"Minimum size\" / reduced image quality.",
   "too-many-pages": `This PDF has more than ${MAX_PAGES} pages. Split it into separate lectures and upload them one at a time.`,
-  "no-text": "This PDF has no selectable text, so try exporting the slides again from PowerPoint (File → Export → PDF) instead of scanning or printing them.",
+  "no-text": "We couldn't find any readable text in this PDF, even after scanning it. Try exporting the slides again from PowerPoint (File → Export → PDF).",
   unreadable: "We couldn't read this file. Make sure it's a normal, non-password-protected PDF.",
 } as const;
 
