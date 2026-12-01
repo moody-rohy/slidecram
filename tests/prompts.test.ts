@@ -9,7 +9,7 @@ describe("prompt templates", () => {
   });
 
   it("render every template without leftover placeholders", () => {
-    const concepts = render(prompts.concepts.system, { maxConcepts: 40 }) + render(prompts.concepts.user, { title: "t", outline: "o" });
+    const concepts = render(prompts.concepts.system, { maxConcepts: 40, targetConcepts: 27 }) + render(prompts.concepts.user, { title: "t", outline: "o" });
     const block = render(prompts.cards.conceptBlock, { id: 1, name: "n", type: "definition", topic: "t", excerpts: "e" });
     const cards = render(prompts.cards.user, { title: "t", blocks: block });
     const regen = render(prompts.regenerate.user, { front: "f", back: "b", excerpts: "e" });
@@ -17,7 +17,7 @@ describe("prompt templates", () => {
   });
 
   it("are versioned", () => {
-    expect(promptVersions).toEqual({ concepts: "concepts.v1", cards: "cards.v1", regenerate: "regenerate.v1" });
+    expect(promptVersions).toEqual({ concepts: "concepts.v2", cards: "cards.v1", regenerate: "regenerate.v1" });
   });
 });
 

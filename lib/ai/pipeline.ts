@@ -63,7 +63,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number
 export async function extractConcepts(title: string, kept: PageText[]): Promise<{ concepts: Concept[]; model: string }> {
   const validPages = new Set(kept.map((p) => p.page));
   const { data, model } = await generateJson({
-    system: render(prompts.concepts.system, { maxConcepts: MAX_CONCEPTS }),
+    system: render(prompts.concepts.system, { maxConcepts: MAX_CONCEPTS, targetConcepts: Math.min(MAX_CONCEPTS, Math.max(6, kept.length * 3)) }),
     user: render(prompts.concepts.user, { title, outline: buildOutline(kept) }),
     schema: prompts.concepts.responseJsonSchema,
     temperature: 0.2,

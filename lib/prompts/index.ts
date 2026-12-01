@@ -4,7 +4,7 @@
  * versions that produced it (decks.prompt_versions), so outputs can be
  * compared across prompt versions later.
  */
-import * as concepts from "./concepts.v1";
+import * as concepts from "./concepts.v2";
 import * as cards from "./cards.v1";
 import * as regenerate from "./regenerate.v1";
 
