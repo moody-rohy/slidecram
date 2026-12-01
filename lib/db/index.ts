@@ -141,7 +141,9 @@ export async function consumeRegeneration(deckId: string, cap = 40): Promise<boo
 export const DAILY_DECK_LIMIT = 5;
 
 export function hashIp(ip: string): string {
-  return sha256(`${process.env.RATE_LIMIT_SALT ?? "slidecram"}:${ip}`);
+  // Salt defaults to a hash of the service-role key, which is already secret.
+  const salt = process.env.RATE_LIMIT_SALT || sha256(process.env.SUPABASE_SERVICE_ROLE_KEY ?? "slidecram");
+  return sha256(`${salt}:${ip}`);
 }
 
 export async function consumeRateLimit(ipHash: string, limit = DAILY_DECK_LIMIT): Promise<boolean> {
