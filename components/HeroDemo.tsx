@@ -62,20 +62,19 @@ export function HeroDemo() {
   const ex = EXAMPLES[i];
 
   return (
-    <figure className="relative mx-auto w-full max-w-[34rem] pb-24 sm:pb-28" aria-label="Example: a lecture slide turned into a flashcard">
+    <figure className="relative mx-auto w-full max-w-[38rem] pb-24 text-left sm:pb-28" aria-label="Example: a lecture slide turned into a flashcard">
       {/* The slide */}
-      <div key={`slide-${i}`} className="demo-slide relative rounded-lg bg-surface p-5 pb-16 sm:aspect-[16/10] sm:pb-7 shadow-[0_1px_0_var(--border),0_18px_40px_-24px_rgb(28_27_25/0.45)] ring-1 ring-border sm:p-7">
-        <div className="absolute inset-x-0 top-0 h-1.5 rounded-t-lg bg-accent" aria-hidden="true" />
-        <p className="font-display text-xl font-bold tracking-tight sm:text-2xl">{ex.title}</p>
+      <div key={`slide-${i}`} className="demo-slide relative rounded-3xl bg-surface p-6 pb-28 shadow-float sm:aspect-[16/10] sm:p-9 sm:pb-9">
+        <p className="font-display text-xl font-semibold sm:text-2xl">{ex.title}</p>
         <ul className="mt-3 space-y-2 text-sm leading-snug sm:mt-4 sm:text-base">
           {ex.bullets.map((b, idx) => (
             <li key={idx} className="flex gap-2">
-              <span className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-muted/60" aria-hidden="true" />
               <span className={idx === ex.highlight ? "demo-highlight" : "text-muted"}>{b}</span>
             </li>
           ))}
         </ul>
-        <span className="absolute bottom-3 right-4 text-xs text-muted">Slide {ex.slide}</span>
+        <span className="absolute bottom-4 right-6 text-xs font-medium text-muted">Slide {ex.slide}</span>
       </div>
 
       {/* The card it became */}
@@ -83,7 +82,7 @@ export function HeroDemo() {
         key={`card-${i}`}
         type="button"
         onClick={() => setFlipped((f) => !f)}
-        className="demo-card flip-scene absolute -bottom-2 right-0 w-[78%] text-left sm:w-[72%]"
+        className="demo-card flip-scene no-press absolute -bottom-2 -right-2 w-[78%] text-left sm:-right-8 sm:w-[66%]"
         aria-label={`Flashcard. ${flipped ? `Definition: ${ex.back}` : `Term: ${ex.front}`}. Click to flip.`}
       >
         <div className={`flip-card !min-h-[9.5rem] ${flipped ? "is-flipped" : ""}`}>
@@ -92,14 +91,14 @@ export function HeroDemo() {
         </div>
       </button>
 
-      <figcaption className="absolute bottom-[-2.75rem] left-0 flex items-center gap-3 text-sm text-muted">
+      <figcaption className="absolute bottom-[-3rem] left-0 flex items-center gap-3 text-sm text-muted">
         <button
           type="button"
           onClick={() => {
             setFlipped(false);
             setI((x) => (x + 1) % EXAMPLES.length);
           }}
-          className="rounded-full border border-border bg-surface px-3 py-1 text-text hover:border-accent"
+          className="rounded-full bg-surface-2 px-4 py-1.5 font-medium text-text hover:brightness-95"
         >
           Another slide
         </button>
@@ -111,12 +110,12 @@ export function HeroDemo() {
 
 function CardFace({ label, text, slide, big, back }: { label: string; text: string; slide: number; big?: boolean; back?: boolean }) {
   return (
-    <div className={`flip-face ${back ? "flip-back" : ""} flex flex-col rounded-xl border-2 border-text bg-bg p-4 shadow-[6px_6px_0_var(--accent)]`}>
+    <div className={`flip-face ${back ? "flip-back" : ""} flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-float`}>
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-accent">{label}</span>
-        <span className="rounded bg-highlight px-1.5 py-0.5 font-semibold text-[#1c1b19]">from slide {slide}</span>
+        <span className="font-medium text-muted">{label}</span>
+        <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent">From slide {slide}</span>
       </div>
-      <p className={big ? "mt-auto pt-3 font-display text-xl font-bold leading-tight tracking-tight" : "mt-2 text-sm leading-relaxed"}>{text}</p>
+      <p className={big ? "mt-auto pt-3 font-display text-2xl font-semibold leading-tight" : "mt-2 text-[15px] leading-relaxed"}>{text}</p>
     </div>
   );
 }

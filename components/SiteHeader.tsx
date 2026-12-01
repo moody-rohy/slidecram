@@ -28,18 +28,18 @@ export function SiteHeader() {
 
   return (
     <header data-scrolled={scrolled || undefined} className="glass sticky top-0 z-40">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5" aria-label="Main">
-        <Link href="/" className="flex items-center gap-2 rounded-lg font-display text-xl font-bold tracking-[-0.02em]" aria-current={pathname === "/" ? "page" : undefined}>
+      <nav className="mx-auto flex h-12 max-w-5xl items-center justify-between gap-4 px-5" aria-label="Main">
+        <Link href="/" className="flex items-center gap-2 rounded-lg font-display text-[17px] font-semibold" aria-current={pathname === "/" ? "page" : undefined}>
           <Logo />
           SlideCram
         </Link>
-        <div className="flex items-center gap-1 text-sm">
+        <div className="flex items-center gap-1 text-[13px]">
           {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               aria-current={n.active ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-3 py-2 font-medium ${n.active ? "bg-surface-2 text-text" : "text-muted hover:text-text"}`}
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 ${n.active ? "text-text" : "text-muted hover:text-text"}`}
             >
               <span className="sm:hidden">{n.short}</span>
               <span className="hidden sm:inline">{n.label}</span>
@@ -54,7 +54,7 @@ export function SiteHeader() {
 
 function Logo() {
   return (
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
       <rect x="3" y="7" width="20" height="15" rx="3" fill="var(--accent)" opacity="0.35" />
       <rect x="9" y="10" width="20" height="15" rx="3" fill="var(--accent)" />
       <path d="M14 17.5h10M14 21h6" stroke="var(--accent-ink)" strokeWidth="2" strokeLinecap="round" />

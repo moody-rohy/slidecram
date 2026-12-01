@@ -107,8 +107,8 @@ export function UploadBox() {
           const f = e.dataTransfer.files?.[0];
           if (f) handle(f);
         }}
-        className={`relative rounded-2xl border-2 border-dashed bg-surface p-8 text-center transition-colors sm:p-10 ${
-          dragging ? "border-accent bg-accent-soft" : "border-border"
+        className={`relative rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-10 ${
+          dragging ? "border-accent bg-accent-soft" : "border-border bg-bg"
         }`}
       >
         <input
@@ -125,19 +125,19 @@ export function UploadBox() {
         />
         {!busy ? (
           <>
-            <svg className="mx-auto mb-3 text-accent" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <svg className="mx-auto mb-4 text-accent" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
               <path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
             </svg>
-            <label htmlFor="pdf" className="inline-flex cursor-pointer items-center rounded-lg bg-accent px-5 py-3 font-medium text-accent-ink shadow-sm hover:opacity-90 focus-within:outline-2">
-              Choose lecture slides (PDF)
+            <label htmlFor="pdf" className="inline-flex cursor-pointer items-center rounded-full bg-accent px-6 py-3 text-[17px] font-medium text-accent-ink hover:brightness-110 focus-within:outline-2">
+              Choose a PDF
             </label>
-            <p className="mt-3 text-sm text-muted">or drag and drop it here · up to 25 MB / 150 slides</p>
+            <p className="mt-3 text-sm text-muted">or drop it here</p>
           </>
         ) : (
           <div role="status" aria-live="polite" className="mx-auto max-w-md">
             <p className="font-medium">{status.message}</p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
               <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${Math.max(6, pct)}%` }} />
             </div>
             <p className="mt-3 text-xs text-muted">This usually takes 30–90 seconds. Keep this tab open.</p>
@@ -146,15 +146,12 @@ export function UploadBox() {
       </div>
 
       {status.kind === "error" && (
-        <p role="alert" className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+        <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
           {status.message}
         </p>
       )}
 
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-text">Privacy:</strong> your PDF is read in your browser and is never uploaded or stored. Only the extracted slide text is sent to
-        generate cards, and the deck (text chunks and cards) is deleted automatically after 30 days.
-      </p>
+      <p className="mt-4 text-center text-sm text-muted">Your PDF never leaves your browser. Decks are deleted after 30 days.</p>
     </div>
   );
 }

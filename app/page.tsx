@@ -11,136 +11,144 @@ export default function Home() {
   return (
     <div className="overflow-x-clip">
       {/* ------------------------------------------------------------ hero */}
-      <section id="upload" className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-20 px-4 pt-10 pb-24 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pb-28">
-        <div>
-          <h1 className="font-display text-[2.6rem] font-extrabold leading-[0.98] tracking-[-0.035em] [font-stretch:82%] sm:text-6xl lg:text-[4.25rem]">
-            Lecture slides in.
-            <br />
-            Exam flashcards out.
-          </h1>
-          <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">
-            Drop in this week&rsquo;s PDF. SlideCram skips the admin slides, picks out what&rsquo;s examinable and writes short cards you can actually memorise, each
-            linked to the slide it came from.
-          </p>
-          <div className="mt-8 max-w-[34rem]">
+      <section className="mx-auto max-w-5xl px-5 pt-14 text-center sm:pt-20">
+        <p className="text-lg font-semibold sm:text-xl">SlideCram</p>
+        <h1 className="mx-auto mt-2 max-w-4xl font-display text-[2.75rem] font-semibold sm:text-7xl">
+          Lecture slides in.
+          <br />
+          Flashcards out.
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-xl leading-snug text-muted sm:text-2xl">
+          Upload this week&rsquo;s PDF and get exam-ready cards in about a minute, each linked to the slide it came from.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+          <a href="#upload" className="rounded-full bg-accent px-6 py-3 text-[17px] font-medium text-accent-ink hover:brightness-110">
+            Upload your slides
+          </a>
+          <Link href="/deck/example" className="text-[17px] font-medium text-accent hover:underline">
+            See an example deck &#8250;
+          </Link>
+        </div>
+        <div className="mx-auto mt-16 max-w-2xl sm:mt-20">
+          <HeroDemo />
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ upload tile */}
+      <section id="upload" className="scroll-mt-24 px-5 pt-24 sm:pt-28">
+        <div className="mx-auto max-w-2xl rounded-[2rem] bg-surface p-6 shadow-tile sm:p-10">
+          <h2 className="text-center font-display text-3xl font-semibold sm:text-4xl">Make your deck.</h2>
+          <p className="mt-2 text-center text-muted">Free, no sign-up. Up to 25 MB or 150 slides.</p>
+          <div className="mt-8">
             <UploadBox />
           </div>
         </div>
-        <HeroDemo />
       </section>
 
-      <MyDecks />
+      <div className="pt-16">
+        <MyDecks />
+      </div>
 
-      {/* ------------------------------------------------------------ how it works (a real sequence, so numbered) */}
-      <section aria-labelledby="how" className="border-y border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-16">
-          <h2 id="how" className="font-display text-3xl font-bold tracking-tight [font-stretch:88%]">
-            About a minute from PDF to studying
-          </h2>
-          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
-            <Step n={1} title="It reads your slides">
-              Text is pulled out in your browser. Slides that are never on an exam get skipped:
-              <span className="mt-3 flex flex-wrap gap-1.5">
-                {["Agenda", "Learning outcomes", "Lecturer contact", "Assessment"].map((t) => (
-                  <span key={t} className="rounded border border-border px-2 py-0.5 text-xs text-muted line-through decoration-danger/70">
-                    {t}
-                  </span>
-                ))}
-              </span>
-            </Step>
-            <Step n={2} title="It finds what you'll be tested on">
-              Definitions, comparisons, processes and formulas. Each card is written only from the slide text it retrieved, never from guesswork.
-            </Step>
-            <Step n={3} title="You check it against the lecture">
-              Every card shows <span className="rounded bg-highlight px-1 font-semibold text-[#1c1b19]">from slide 9</span>, so you can open the slide and confirm. Edit, delete
-              or regenerate anything.
-            </Step>
-          </ol>
-        </div>
+      {/* ------------------------------------------------------------ how it works */}
+      <section aria-labelledby="how" className="mx-auto max-w-5xl px-5 pt-16 sm:pt-24">
+        <h2 id="how" className="mx-auto max-w-3xl text-center font-display text-4xl font-semibold sm:text-5xl">
+          From PDF to studying in about a minute.
+        </h2>
+        <ol className="mt-12 grid gap-5 md:grid-cols-3">
+          <Step n={1} icon={<IconDoc />} title="Reads your slides.">
+            Text is pulled out in your browser. Agenda, learning outcomes, lecturer contact and assessment slides are skipped automatically.
+          </Step>
+          <Step n={2} icon={<IconSpark />} title="Finds what's examinable.">
+            Definitions, comparisons, processes and formulas, each written only from the slide text it found, never from guesswork.
+          </Step>
+          <Step n={3} icon={<IconCheck />} title="Shows its sources.">
+            Every card says which slide it came from, so you can check it against the lecture, then edit or regenerate anything.
+          </Step>
+        </ol>
       </section>
 
-      {/* ------------------------------------------------------------ study modes */}
-      <section aria-labelledby="modes" className="mx-auto max-w-6xl px-4 py-20">
-        <div className="max-w-2xl">
-          <h2 id="modes" className="font-display text-3xl font-bold tracking-tight [font-stretch:88%] sm:text-4xl">
-            Then study it right here
-          </h2>
-          <p className="mt-3 text-lg text-muted">Three ways to revise, all in the browser and all keyboard-friendly.</p>
-        </div>
+      {/* ------------------------------------------------------------ study modes (bento) */}
+      <section aria-labelledby="modes" className="mx-auto max-w-5xl px-5 pt-24 sm:pt-32">
+        <h2 id="modes" className="text-center font-display text-4xl font-semibold sm:text-5xl">
+          Then study it right here.
+        </h2>
+        <p className="mx-auto mt-4 max-w-xl text-center text-xl text-muted">Three ways to revise. Swipe on your phone, or use the keyboard on a laptop.</p>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          <ModeLink href="/deck/example/study" title="Cards" body="Flip through every card. Shuffle them, or start from the definition.">
-            <div className="relative mx-auto h-28 w-[85%]">
-              <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-lg border border-border bg-surface-2" />
-              <div className="absolute inset-0 flex items-center justify-center rounded-lg border-2 border-text bg-surface px-4 text-center font-display text-lg font-bold leading-tight">
+        <div className="mt-12 grid gap-5 md:grid-cols-2">
+          <Link href="/deck/example/study?mode=memorize" className="group rounded-[2rem] bg-surface p-8 shadow-tile sm:p-10 md:col-span-2 md:grid md:grid-cols-2 md:items-center md:gap-10">
+            <div>
+              <h3 className="font-display text-3xl font-semibold">Memorize.</h3>
+              <p className="mt-3 text-lg leading-relaxed text-muted">
+                Swipe right if you knew it, left if you didn&rsquo;t. Cards you miss keep coming back until they stick, then you get your score.
+              </p>
+              <span className="mt-5 inline-block text-[17px] font-medium text-accent group-hover:underline">Try it on the example &#8250;</span>
+            </div>
+            <div className="relative mx-auto mt-10 h-52 w-full max-w-sm md:mt-0" aria-hidden="true">
+              <div className="absolute inset-x-6 bottom-0 top-4 rounded-3xl bg-surface-2" />
+              <div className="absolute inset-0 flex translate-x-6 rotate-[7deg] flex-col rounded-3xl border border-border bg-surface p-5 shadow-float">
+                <span className="w-max -rotate-6 rounded-lg border-2 border-ok px-2.5 py-0.5 text-sm font-bold text-ok">Knew it</span>
+                <p className="mt-auto font-display text-2xl font-semibold">What is a stack?</p>
+                <p className="mt-1 text-sm text-muted">Last in, first out.</p>
+              </div>
+            </div>
+          </Link>
+
+          <ModeTile href="/deck/example/study" title="Cards." body="Flip through every card. Shuffle them or start from the definition.">
+            <div className="relative mx-auto h-32 w-[80%]">
+              <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-surface-2" />
+              <div className="absolute inset-0 flex items-center justify-center rounded-2xl border border-border bg-surface text-center font-display text-xl font-semibold shadow-tile">
                 Stack vs Queue
               </div>
             </div>
-            <p className="mt-5 text-center text-xs text-muted">
-              Press <Kbd>Space</Kbd> to flip
-            </p>
-          </ModeLink>
+          </ModeTile>
 
-          <ModeLink href="/deck/example/study?mode=memorize" title="Memorize" body="Say whether you knew it. Missed cards keep coming back until they stick.">
-            <div className="mx-auto w-[85%]">
-              <p className="text-xs text-muted">Round 2: 3 missed cards left</p>
-              <div className="mt-2 h-1.5 rounded-full bg-surface-2">
-                <div className="h-full w-[70%] rounded-full bg-accent" />
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-2 text-sm font-semibold">
-                <span className="rounded-lg border-2 border-danger/50 py-2 text-center text-danger">Didn&rsquo;t know</span>
-                <span className="rounded-lg border-2 border-ok py-2 text-center text-ok">Knew it</span>
-              </div>
-            </div>
-          </ModeLink>
-
-          <ModeLink href="/deck/example/study?mode=test" title="Test" body="Multiple choice, with wrong answers taken from the same topic so it stays honest.">
-            <div className="mx-auto w-[85%]">
-              <p className="text-xs text-muted">In-order traversal visits…</p>
-              <ul className="mt-2 space-y-1.5 text-sm">
-                <li className="rounded-md border border-border px-3 py-1.5 text-muted">Root, Left, Right</li>
-                <li className="rounded-md border-2 border-ok bg-ok/10 px-3 py-1.5 font-semibold">Left, Root, Right</li>
-                <li className="rounded-md border border-border px-3 py-1.5 text-muted">Left, Right, Root</li>
-              </ul>
-            </div>
-          </ModeLink>
+          <ModeTile href="/deck/example/study?mode=test" title="Test." body="Multiple choice, with wrong answers from the same topic so it stays honest.">
+            <ul className="mx-auto w-[80%] space-y-2 text-sm">
+              <li className="rounded-xl bg-surface-2 px-4 py-2 text-muted">Root, Left, Right</li>
+              <li className="rounded-xl bg-ok px-4 py-2 font-semibold text-white">Left, Root, Right</li>
+              <li className="rounded-xl bg-surface-2 px-4 py-2 text-muted">Left, Right, Root</li>
+            </ul>
+          </ModeTile>
         </div>
+        <p className="mt-8 text-center text-muted">
+          Prefer another app? Export to <span className="font-semibold text-text">Anki</span>, <span className="font-semibold text-text">Quizlet</span> or{" "}
+          <span className="font-semibold text-text">CSV</span>.
+        </p>
       </section>
 
-      {/* ------------------------------------------------------------ example deck */}
+      {/* ------------------------------------------------------------ example deck showcase */}
       {example && (
-        <section aria-labelledby="example" className="bg-accent text-accent-ink">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section aria-labelledby="example" className="px-5 pt-24 sm:pt-32">
+          <div className="mx-auto grid max-w-5xl items-center gap-12 overflow-hidden rounded-[2rem] bg-black px-8 py-14 text-white sm:px-14 md:grid-cols-2 dark:bg-surface">
             <div>
-              <h2 id="example" className="font-display text-3xl font-bold tracking-tight [font-stretch:88%] sm:text-4xl">
-                See a real deck before you upload
+              <h2 id="example" className="font-display text-4xl font-semibold sm:text-5xl">
+                See a real deck first.
               </h2>
-              <p className="mt-4 max-w-md text-lg opacity-90">
-                {example.cards.length} cards SlideCram generated from a {example.pageCount}-slide &ldquo;{example.title}&rdquo; lecture. Six of those slides were admin, and none
-                of them became a card.
+              <p className="mt-4 text-lg leading-relaxed text-white/70">
+                {example.cards.length} cards made from a {example.pageCount}-slide &ldquo;{example.title}&rdquo; lecture. The six admin slides didn&rsquo;t become a single card.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/deck/example" className="rounded-lg bg-bg px-5 py-3 font-semibold text-text hover:opacity-90">
-                  Open the example deck
+              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <Link href="/deck/example/study" className="rounded-full bg-white px-6 py-3 text-[17px] font-medium text-black hover:bg-white/90">
+                  Study the example
                 </Link>
-                <Link href="/deck/example/study" className="rounded-lg border-2 border-current px-5 py-3 font-semibold hover:bg-white/10">
-                  Study it now
+                <Link href="/deck/example" className="text-[17px] font-medium text-[#2997ff] hover:underline">
+                  Browse all cards &#8250;
                 </Link>
               </div>
             </div>
-            <div className="relative mx-auto h-72 w-full max-w-md" aria-hidden="true">
+            <div className="relative mx-auto h-72 w-full max-w-sm" aria-hidden="true">
               {fan.map((c, idx) => (
                 <div
                   key={c.id}
-                  className="absolute inset-x-6 top-4 rounded-xl border-2 border-text bg-bg p-5 text-text shadow-[0_20px_40px_-20px_rgb(0_0_0/0.5)]"
-                  style={{ transform: `rotate(${[-7, 4, -1][idx]}deg) translate(${[-18, 22, 0][idx]}px, ${[14, 0, 34][idx]}px)`, zIndex: idx }}
+                  className="absolute inset-x-2 top-6 rounded-3xl bg-white p-6 text-[#1d1d1f] shadow-[0_30px_60px_-20px_rgb(0_0_0/0.7)]"
+                  style={{ transform: `rotate(${[-8, 5, -1][idx]}deg) translate(${[-16, 20, 0][idx]}px, ${[12, -4, 30][idx]}px)`, zIndex: idx }}
                 >
-                  <div className="flex justify-between gap-2 text-xs">
-                    <span className="font-semibold text-accent">{c.topic}</span>
-                    <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 font-semibold text-[#1c1b19]">from slide {c.sourcePage}</span>
+                  <div className="flex justify-between gap-2 text-xs font-medium text-[#6e6e73]">
+                    <span>{c.topic}</span>
+                    <span>Slide {c.sourcePage}</span>
                   </div>
-                  <p className="mt-4 font-display text-xl font-bold leading-tight">{c.front}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{c.back}</p>
+                  <p className="mt-5 font-display text-xl font-semibold">{c.front}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">{c.back}</p>
                 </div>
               ))}
             </div>
@@ -148,58 +156,102 @@ export default function Home() {
         </section>
       )}
 
-      {/* ------------------------------------------------------------ export + privacy */}
-      <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 md:grid-cols-2">
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight [font-stretch:88%]">Take your cards anywhere</h2>
-          <p className="mt-3 leading-relaxed text-muted">
-            Export to <strong className="text-text">Anki</strong> (with topics as tags), <strong className="text-text">Quizlet</strong> or plain{" "}
-            <strong className="text-text">CSV</strong>. Filter to one topic first if you only want part of the deck.
-          </p>
-        </div>
-        <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight [font-stretch:88%]">Your slides stay yours</h2>
-          <p className="mt-3 leading-relaxed text-muted">
-            The PDF is read in your browser and never uploaded. Only the slide text is sent to make cards, and every deck is deleted after 30 days. No account,
-            and visits are counted anonymously without cookies. Free, with 5 decks a day each.
-          </p>
+      {/* ------------------------------------------------------------ privacy */}
+      <section className="mx-auto max-w-5xl px-5 pt-24 text-center sm:pt-32">
+        <IconLock />
+        <h2 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">Your slides stay yours.</h2>
+        <div className="mt-12 grid gap-8 text-left sm:grid-cols-3 sm:text-center">
+          <Fact title="Never uploaded">Your PDF is read inside your browser. Only the slide text is sent to make the cards.</Fact>
+          <Fact title="Gone in 30 days">Every deck, and the text it came from, is deleted automatically after 30 days.</Fact>
+          <Fact title="No account">No sign-up and no tracking cookies. Visits are counted anonymously.</Fact>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ closing call */}
-      <section className="mx-auto max-w-6xl px-4 pb-24">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border-2 border-text p-8 sm:flex-row sm:items-center sm:p-10">
-          <p className="font-display text-2xl font-bold tracking-tight [font-stretch:88%] sm:text-3xl">Got a lecture this week? Turn it into cards tonight.</p>
-          <a href="#upload" className="shrink-0 rounded-lg bg-accent px-6 py-3 font-semibold text-accent-ink hover:opacity-90">
-            Upload slides
-          </a>
-        </div>
+      {/* ------------------------------------------------------------ closing */}
+      <section className="mx-auto max-w-5xl px-5 pb-28 pt-24 text-center sm:pt-32">
+        <h2 className="font-display text-4xl font-semibold sm:text-5xl">Turn tonight&rsquo;s lecture into cards.</h2>
+        <a href="#upload" className="mt-8 inline-block rounded-full bg-accent px-7 py-3.5 text-[17px] font-medium text-accent-ink hover:brightness-110">
+          Upload your slides
+        </a>
       </section>
     </div>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Step({ n, icon, title, children }: { n: number; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <li>
-      <span className="font-display text-5xl font-extrabold leading-none text-accent [font-stretch:80%]" aria-hidden="true">
-        {n}
-      </span>
-      <h3 className="mt-3 text-lg font-bold">{title}</h3>
+    <li className="rounded-[2rem] bg-surface p-8 shadow-tile">
+      <div className="flex items-center justify-between">
+        {icon}
+        <span className="text-sm font-medium text-muted">Step {n}</span>
+      </div>
+      <h3 className="mt-6 font-display text-2xl font-semibold">{title}</h3>
       <p className="mt-2 leading-relaxed text-muted">{children}</p>
     </li>
   );
 }
 
-function ModeLink({ href, title, body, children }: { href: string; title: string; body: string; children: React.ReactNode }) {
+function ModeTile({ href, title, body, children }: { href: string; title: string; body: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="group flex flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-accent">
-      <div className="flex min-h-44 flex-col justify-center rounded-xl bg-bg py-6">{children}</div>
-      <h3 className="mt-5 font-display text-xl font-bold">{title}</h3>
-      <p className="mt-1 leading-relaxed text-muted">{body}</p>
-      <span className="mt-4 font-semibold text-accent group-hover:underline">Try {title.toLowerCase()} on the example</span>
+    <Link href={href} className="group flex flex-col rounded-[2rem] bg-surface p-8 shadow-tile sm:p-10">
+      <h3 className="font-display text-3xl font-semibold">{title}</h3>
+      <p className="mt-3 text-lg leading-relaxed text-muted">{body}</p>
+      <div className="mt-8 flex min-h-40 flex-col justify-center">{children}</div>
+      <span className="mt-8 text-[17px] font-medium text-accent group-hover:underline">Try it on the example &#8250;</span>
     </Link>
   );
 }
 
-const Kbd = ({ children }: { children: React.ReactNode }) => <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">{children}</kbd>;
+function Fact({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className="mt-1 leading-relaxed text-muted">{children}</p>
+    </div>
+  );
+}
+
+const iconProps = {
+  width: 36,
+  height: 36,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "var(--accent)",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+function IconDoc() {
+  return (
+    <svg {...iconProps}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </svg>
+  );
+}
+function IconSpark() {
+  return (
+    <svg {...iconProps}>
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
+      <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    </svg>
+  );
+}
+function IconCheck() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.7 2.7L16 9.8" />
+    </svg>
+  );
+}
+function IconLock() {
+  return (
+    <svg {...iconProps} width={44} height={44} className="mx-auto">
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    </svg>
+  );
+}
