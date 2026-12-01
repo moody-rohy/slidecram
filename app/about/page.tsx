@@ -57,7 +57,7 @@ export default function About() {
         <h2 className="font-display text-2xl font-semibold">Privacy</h2>
         <p className="mt-3 leading-relaxed">
           Your PDF is read in your browser and never uploaded or stored. Only the extracted text goes to the server, where it&rsquo;s sent to the Gemini API and saved as
-          chunks and cards. Every deck is deleted automatically after 30 days. There are no accounts and no tracking.
+          chunks and cards. Every deck is deleted automatically after 30 days. There are no accounts. Page visits are counted with Vercel Web Analytics, which is anonymous and doesn&rsquo;t use cookies, and the list of decks you made is kept only in your own browser.
         </p>
       </section>
 

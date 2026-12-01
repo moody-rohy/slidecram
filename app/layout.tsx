@@ -4,6 +4,7 @@ import "@fontsource-variable/bricolage-grotesque/wdth.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "./globals.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 
 export const metadata: Metadata = {
   title: { default: "SlideCram: lecture slides to flashcards", template: "%s · SlideCram" },
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Source on GitHub
           </a>
         </footer>
+        <SiteAnalytics />
       </body>
     </html>
   );

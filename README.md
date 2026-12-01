@@ -23,6 +23,7 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 - **Study modes (modelled on Cram.com's):** **Cards** (3D flip cards, Space to flip, arrow keys, shuffle, definition-first), **Memorize** (mark knew it/didn't know; missed cards repeat in new rounds until learned; score at the end) and **Test** (multiple-choice quiz with distractors from the same topic).
 - **Three exports:** import text (`term[definition|term[definition`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV (front, back, topic, source slide).
 - **Shareable decks:** a view-only share link for classmates, plus a private edit link for the creator. Decks auto-delete after 30 days.
+- **Your decks:** every deck you make is listed on the homepage (stored on your device only), with one-click Study and Open.
 - **Built for a free tier:** 5 decks per IP per day, streamed progress, clear errors for scanned PDFs, oversized files and exhausted quota.
 - Mobile-friendly, keyboard accessible, dark/light theme.
 
@@ -127,7 +128,8 @@ npm run example      # regenerate the homepage example deck from the sample PDF
 
 - **PDFs are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
 - Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically after 30 days** (pg_cron daily, plus a cleanup after each new deck).
-- No accounts, no analytics. IP addresses are only used for the daily limit and are stored as salted SHA-256 hashes, deleted after two days.
+- No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses are only used for the daily limit and are stored as salted SHA-256 hashes, deleted after two days.
+- "Your decks" on the homepage is stored in the browser's localStorage only.
 - Share links are view-only. Editing needs a private token that stays in the creator's browser.
 
 ## What I learned
