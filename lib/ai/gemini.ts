@@ -1,0 +1,159 @@
+import "server-only";
+import { GoogleGenAI, ApiError } from "@google/genai";
+
+/**
+ * Thin wrapper around the official @google/genai SDK.
+ *
+ * Model choice (checked against Google's deprecation page, Dec 2026):
+ * - text-embedding-004 was shut down on 14 Jan 2026 → gemini-embedding-001,
+ *   truncated to 768 dims with outputDimensionality (and re-normalised).
+ * - gemini-2.5-flash is no longer offered to new API users; Google recommends
+ *   Gemini 3.8 Flash / 3.5 Flash-Lite for new projects. We try the models in
+ *   GEMINI_MODELS in order and fall through on "model not found" or
+ *   exhausted quota, so the app keeps working as models rotate.
+ */
+
+export const EMBEDDING_DIMS = 768;
+const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+
+export function generationModels(): string[] {
+  const fromEnv = (process.env.GEMINI_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return fromEnv.length ? fromEnv : DEFAULT_MODELS;
+}
+
+export const embeddingModel = () => process.env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001";
+
+let client: GoogleGenAI | null = null;
+function ai(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new AiError("config", "GEMINI_API_KEY is not set on the server.");
+  client ??= new GoogleGenAI({ apiKey });
+  return client;
+}
+
+export class AiError extends Error {
+  constructor(
+    public code: "quota" | "config" | "invalid-output" | "upstream",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function statusOf(err: unknown): number | undefined {
+  if (err instanceof ApiError) return err.status;
+  const s = (err as { status?: unknown })?.status;
+  return typeof s === "number" ? s : undefined;
+}
+
+/** Google returns e.g. "Please retry in 12.3s" for per-minute limits. */
+function retryDelayMs(err: unknown): number | null {
+  const m = String((err as Error)?.message ?? "").match(/retry in ([\d.]+)s/i);
+  return m ? Math.ceil(parseFloat(m[1]) * 1000) : null;
+}
+
+function isDailyQuota(err: unknown): boolean {
+  return /per\s*day|PerDay|daily/i.test(String((err as Error)?.message ?? ""));
+}
+
+/**
+ * Retry 429/5xx with backoff. Per-minute limits are waited out (up to ~40 s);
+ * daily limits and unknown models throw immediately so the caller can try the
+ * next model.
+ */
+async function withRetry<T>(fn: () => Promise<T>, attempts = 4): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const status = statusOf(err);
+      const retryable = status === 429 || status === 500 || status === 503 || status === 504;
+      if (!retryable || (status === 429 && isDailyQuota(err)) || i === attempts - 1) throw err;
+      const wait = retryDelayMs(err) ?? Math.min(20_000, 1500 * 2 ** i) + Math.random() * 500;
+      if (wait > 40_000) throw err;
+      await sleep(wait);
+    }
+  }
+  throw lastErr;
+}
+
+function toAiError(err: unknown): AiError {
+  if (err instanceof AiError) return err;
+  const status = statusOf(err);
+  if (status === 429)
+    return new AiError("quota", "The free AI quota is used up for now. Please try again in a few minutes (or tomorrow if the daily limit was hit).");
+  if (status === 401 || status === 403) return new AiError("config", "The server's Gemini API key was rejected.");
+  return new AiError("upstream", "The AI service had a problem. Please try again.");
+}
+
+/** Generate structured JSON with the first model that works. */
+export async function generateJson(opts: {
+  system: string;
+  user: string;
+  schema: unknown;
+  temperature?: number;
+}): Promise<{ data: unknown; model: string }> {
+  let lastErr: unknown;
+  for (const model of generationModels()) {
+    try {
+      const res = await withRetry(() =>
+        ai().models.generateContent({
+          model,
+          contents: opts.user,
+          config: {
+            systemInstruction: opts.system,
+            responseMimeType: "application/json",
+            responseJsonSchema: opts.schema,
+            temperature: opts.temperature ?? 0.3,
+          },
+        }),
+      );
+      const raw = res.text ?? "";
+      try {
+        return { data: JSON.parse(raw), model };
+      } catch {
+        throw new AiError("invalid-output", "The AI returned malformed JSON.");
+      }
+    } catch (err) {
+      lastErr = err;
+      const status = statusOf(err);
+      // Fall through to the next model when this one is unavailable to us.
+      if (status === 404 || status === 400 || status === 429 || err instanceof AiError) continue;
+      throw toAiError(err);
+    }
+  }
+  throw toAiError(lastErr);
+}
+
+function normalize(v: number[]): number[] {
+  const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+  return v.map((x) => x / n);
+}
+
+/** Embed many texts (batched 100 per request), returning unit vectors. */
+export async function embed(texts: string[], taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" | "SEMANTIC_SIMILARITY"): Promise<number[][]> {
+  const out: number[][] = [];
+  try {
+    for (let i = 0; i < texts.length; i += 100) {
+      const batch = texts.slice(i, i + 100);
+      const res = await withRetry(() =>
+        ai().models.embedContent({
+          model: embeddingModel(),
+          contents: batch,
+          config: { taskType, outputDimensionality: EMBEDDING_DIMS },
+        }),
+      );
+      const vecs = res.embeddings?.map((e) => e.values ?? []) ?? [];
+      if (vecs.length !== batch.length || vecs.some((v) => v.length !== EMBEDDING_DIMS))
+        throw new AiError("invalid-output", "Embedding response had an unexpected shape.");
+      out.push(...vecs.map(normalize));
+    }
+  } catch (err) {
+    throw toAiError(err);
+  }
+  return out;
+}

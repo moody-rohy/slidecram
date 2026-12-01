@@ -1,0 +1,159 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Card, CardKind, Chunk, Deck } from "@/lib/types";
+
+/**
+ * Data access. Server-only: uses the Supabase service-role key, which must
+ * never reach the browser. RLS is on with no policies, so this key is the
+ * only way in.
+ */
+
+let client: SupabaseClient | null = null;
+export function db(): SupabaseClient {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set on the server.");
+  client ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return client;
+}
+
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+export const newEditToken = () => randomBytes(24).toString("base64url");
+const toVector = (v: number[]) => `[${v.join(",")}]`;
+
+interface CardRow {
+  id: string;
+  front: string;
+  back: string;
+  topic: string;
+  kind: string;
+  source_page: number;
+  position: number;
+}
+
+const toCard = (r: CardRow): Card => ({
+  id: r.id,
+  front: r.front,
+  back: r.back,
+  topic: r.topic,
+  kind: r.kind as CardKind,
+  sourcePage: r.source_page,
+  position: r.position,
+});
+
+export async function createDeck(input: { title: string; pageCount: number; editToken: string; promptVersions: object }): Promise<string> {
+  const { data, error } = await db()
+    .from("decks")
+    .insert({ title: input.title, page_count: input.pageCount, edit_token_hash: sha256(input.editToken), prompt_versions: input.promptVersions })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function deleteDeck(id: string) {
+  await db().from("decks").delete().eq("id", id);
+}
+
+export async function setDeckModel(id: string, model: string) {
+  await db().from("decks").update({ model }).eq("id", id);
+}
+
+export async function insertChunks(deckId: string, chunks: Chunk[], embeddings: number[][]) {
+  const rows = chunks.map((c, i) => ({ deck_id: deckId, page: c.page, content: c.content, embedding: toVector(embeddings[i]) }));
+  for (let i = 0; i < rows.length; i += 200) {
+    const { error } = await db().from("chunks").insert(rows.slice(i, i + 200));
+    if (error) throw error;
+  }
+}
+
+export async function matchChunks(deckId: string, embedding: number[], count = 4): Promise<(Chunk & { similarity: number })[]> {
+  const { data, error } = await db().rpc("match_chunks", { query_embedding: toVector(embedding), p_deck_id: deckId, match_count: count });
+  if (error) throw error;
+  return (data as { page: number; content: string; similarity: number }[]).map((r) => ({ page: r.page, content: r.content, similarity: r.similarity }));
+}
+
+export async function insertCards(deckId: string, cards: Omit<Card, "id">[]) {
+  const rows = cards.map((c) => ({ deck_id: deckId, front: c.front, back: c.back, topic: c.topic, kind: c.kind, source_page: c.sourcePage, position: c.position }));
+  const { error } = await db().from("cards").insert(rows);
+  if (error) throw error;
+}
+
+export async function getDeck(id: string): Promise<Deck | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data: deck, error } = await db().from("decks").select("id,title,page_count,created_at,expires_at,is_example").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!deck || (deck.expires_at && new Date(deck.expires_at) < new Date())) return null;
+  const { data: cards, error: cErr } = await db().from("cards").select("id,front,back,topic,kind,source_page,position").eq("deck_id", id).order("position");
+  if (cErr) throw cErr;
+  return {
+    id: deck.id,
+    title: deck.title,
+    pageCount: deck.page_count,
+    createdAt: deck.created_at,
+    expiresAt: deck.expires_at,
+    isExample: deck.is_example,
+    cards: (cards as CardRow[]).map(toCard),
+  };
+}
+
+export async function verifyEditToken(deckId: string, token: string | null): Promise<boolean> {
+  if (!token || !/^[0-9a-f-]{36}$/i.test(deckId)) return false;
+  const { data } = await db().from("decks").select("edit_token_hash,expires_at").eq("id", deckId).maybeSingle();
+  if (!data?.edit_token_hash) return false;
+  if (data.expires_at && new Date(data.expires_at) < new Date()) return false;
+  return data.edit_token_hash === sha256(token);
+}
+
+export async function getCard(deckId: string, cardId: string): Promise<Card | null> {
+  const { data } = await db().from("cards").select("id,front,back,topic,kind,source_page,position").eq("deck_id", deckId).eq("id", cardId).maybeSingle();
+  return data ? toCard(data as CardRow) : null;
+}
+
+export async function updateCard(deckId: string, cardId: string, patch: Partial<Pick<Card, "front" | "back" | "topic" | "kind" | "sourcePage">>): Promise<Card | null> {
+  const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.front !== undefined) row.front = patch.front;
+  if (patch.back !== undefined) row.back = patch.back;
+  if (patch.topic !== undefined) row.topic = patch.topic;
+  if (patch.kind !== undefined) row.kind = patch.kind;
+  if (patch.sourcePage !== undefined) row.source_page = patch.sourcePage;
+  const { data, error } = await db().from("cards").update(row).eq("deck_id", deckId).eq("id", cardId).select("id,front,back,topic,kind,source_page,position").maybeSingle();
+  if (error) throw error;
+  return data ? toCard(data as CardRow) : null;
+}
+
+export async function removeCard(deckId: string, cardId: string): Promise<void> {
+  const { error } = await db().from("cards").delete().eq("deck_id", deckId).eq("id", cardId);
+  if (error) throw error;
+}
+
+/** Atomically bump the per-deck regeneration counter; false once over the cap. */
+export async function consumeRegeneration(deckId: string, cap = 40): Promise<boolean> {
+  const { data } = await db().from("decks").select("regen_count").eq("id", deckId).single();
+  const current = (data?.regen_count as number | undefined) ?? 0;
+  if (current >= cap) return false;
+  const { data: updated } = await db().from("decks").update({ regen_count: current + 1 }).eq("id", deckId).eq("regen_count", current).select("id");
+  return Boolean(updated?.length);
+}
+
+// ---------------------------------------------------------------- rate limit
+export const DAILY_DECK_LIMIT = 5;
+
+export function hashIp(ip: string): string {
+  return sha256(`${process.env.RATE_LIMIT_SALT ?? "slidecram"}:${ip}`);
+}
+
+export async function consumeRateLimit(ipHash: string, limit = DAILY_DECK_LIMIT): Promise<boolean> {
+  const { data, error } = await db().rpc("consume_rate_limit", { p_ip_hash: ipHash, p_limit: limit });
+  if (error) throw error;
+  return data === true;
+}
+
+export async function refundRateLimit(ipHash: string) {
+  await db().rpc("refund_rate_limit", { p_ip_hash: ipHash });
+}
+
+export async function deleteExpired() {
+  await db().rpc("delete_expired");
+}
