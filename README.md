@@ -5,7 +5,7 @@
 > Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Export to Cram.com, Anki or CSV.
 
 ![SlideCram screenshot](docs/screenshot.png)
-<!-- Replace docs/screenshot.png with a real screenshot or GIF of the deck page. -->
+<!-- Live example deck. Swap in a GIF of an upload when you have one. -->
 
 ## Why I built it
 
