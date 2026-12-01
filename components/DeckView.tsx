@@ -1,0 +1,189 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { Card, Deck } from "@/lib/types";
+import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
+import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
+import { CardItem } from "./CardItem";
+
+export function DeckView({ deck }: { deck: Deck }) {
+  const [cards, setCards] = useState<Card[]>(deck.cards);
+  const [topic, setTopic] = useState<string>("all");
+  const [token, setToken] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Pick up the edit token from localStorage, or from a private "#edit=" link.
+  useEffect(() => {
+    if (deck.isExample) return;
+    const m = window.location.hash.match(/edit=([\w-]+)/);
+    if (m) {
+      saveEditToken(deck.id, m[1]);
+      history.replaceState(null, "", window.location.pathname);
+    }
+    setToken(getEditToken(deck.id));
+  }, [deck.id, deck.isExample]);
+
+  const topics = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of cards) counts.set(c.topic, (counts.get(c.topic) ?? 0) + 1);
+    return [...counts.entries()];
+  }, [cards]);
+
+  const visible = topic === "all" ? cards : cards.filter((c) => c.topic === topic);
+  const canEdit = Boolean(token) && !deck.isExample;
+
+  function flash(msg: string) {
+    setNotice(msg);
+    setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3000);
+  }
+
+  function download(format: ExportFormat) {
+    const spec = EXPORTS[format];
+    const blob = new Blob([spec.build(visible)], { type: spec.mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportFileName(topic === "all" ? deck.title : `${deck.title} ${topic}`, format);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copy(text: string, msg: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(msg);
+    } catch {
+      window.prompt("Copy this link:", text);
+    }
+  }
+
+  async function api(cardId: string, method: "PATCH" | "DELETE" | "POST", body?: object, suffix = ""): Promise<Card | null> {
+    const res = await fetch(`/api/decks/${deck.id}/cards/${cardId}${suffix}`, {
+      method,
+      headers: { "Content-Type": "application/json", "x-edit-token": token ?? "" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message ?? "That didn't work. Please try again.");
+    return data?.card ?? null;
+  }
+
+  const onSave = async (id: string, patch: { front: string; back: string }) => {
+    const updated = await api(id, "PATCH", patch);
+    if (updated) setCards((cs) => cs.map((c) => (c.id === id ? updated : c)));
+    flash("Card saved");
+  };
+  const onDelete = async (id: string) => {
+    await api(id, "DELETE");
+    setCards((cs) => cs.filter((c) => c.id !== id));
+    flash("Card deleted");
+  };
+  const onRegenerate = async (id: string) => {
+    const updated = await api(id, "POST", undefined, "/regenerate");
+    if (updated) setCards((cs) => cs.map((c) => (c.id === id ? updated : c)));
+    flash("Card regenerated");
+  };
+
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/deck/${deck.id}` : "";
+  const expires = deck.expiresAt ? new Date(deck.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          {deck.isExample && <p className="mb-2 inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">Example deck</p>}
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{deck.title}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {cards.length} cards from {deck.pageCount} slides
+            {expires && <> · deleted automatically on {expires}</>}
+            {!deck.isExample && !canEdit && <> · view only</>}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {!deck.isExample && (
+            <button type="button" onClick={() => copy(shareUrl, "Share link copied (view only)")} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2">
+              Copy share link
+            </button>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => copy(`${shareUrl}#edit=${token}`, "Private edit link copied. Keep it to yourself")}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2"
+              title="Open this on another device to keep editing"
+            >
+              Copy edit link
+            </button>
+          )}
+        </div>
+      </div>
+
+      <section aria-labelledby="export-h" className="mt-6 rounded-xl border border-border bg-surface p-4">
+        <h2 id="export-h" className="text-sm font-semibold">
+          Export {topic === "all" ? "all cards" : `“${topic}” (${visible.length} cards)`}
+        </h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(Object.keys(EXPORTS) as ExportFormat[]).map((f) => (
+            <button key={f} type="button" onClick={() => download(f)} disabled={visible.length === 0} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90 disabled:opacity-50">
+              {EXPORTS[f].label}
+            </button>
+          ))}
+          <button type="button" onClick={() => copy(EXPORTS.cram.build(visible), "Cram import text copied")} disabled={visible.length === 0} className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50">
+            Copy Cram text
+          </button>
+        </div>
+        <details className="mt-3 text-sm text-muted">
+          <summary className="cursor-pointer select-none hover:text-text">How to import</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>
+              <strong className="text-text">Cram.com:</strong> Create a set → Import → paste the text. Set &ldquo;between term and definition&rdquo; to <code>[</code> (custom) and &ldquo;between cards&rdquo; to <code>|</code> (custom).
+            </li>
+            <li>
+              <strong className="text-text">Anki:</strong> File → Import → pick the .txt. Separator and HTML are detected automatically; topics become tags.
+            </li>
+            <li>
+              <strong className="text-text">CSV:</strong> opens in Excel/Google Sheets or Quizlet-style importers (front, back, topic, source slide).
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      {topics.length > 1 && (
+        <div className="mt-6" role="group" aria-label="Filter by topic">
+          <div className="flex flex-wrap gap-2">
+            <TopicChip active={topic === "all"} onClick={() => setTopic("all")} label="All" count={cards.length} />
+            {topics.map(([t, n]) => (
+              <TopicChip key={t} active={topic === t} onClick={() => setTopic(t)} label={t} count={n} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ul className="mt-6 grid gap-4 md:grid-cols-2">
+        {visible.map((c) => (
+          <CardItem key={c.id} card={c} canEdit={canEdit} onSave={onSave} onDelete={onDelete} onRegenerate={onRegenerate} />
+        ))}
+      </ul>
+      {visible.length === 0 && <p className="mt-10 text-center text-muted">No cards here.</p>}
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-4">
+        {notice && <p className="rounded-lg bg-text px-4 py-2 text-sm text-bg shadow-lg">{notice}</p>}
+      </div>
+    </div>
+  );
+}
+
+function TopicChip({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`rounded-full border px-3 py-1.5 text-sm ${active ? "border-accent bg-accent text-accent-ink" : "border-border bg-surface hover:bg-surface-2"}`}
+    >
+      {label} <span className={active ? "opacity-80" : "text-muted"}>{count}</span>
+    </button>
+  );
+}

@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "About" };
+
+const STACK = [
+  ["Next.js 15 (App Router) + TypeScript", "UI and API routes, streamed progress"],
+  ["Tailwind CSS", "Responsive layout, dark/light theme"],
+  ["Google Gemini API (@google/genai)", "Concept extraction and card writing with structured JSON output"],
+  ["Gemini embeddings (768-dim)", "Embeds slide chunks and concepts for retrieval"],
+  ["Supabase Postgres + pgvector", "Vector search (RAG), decks, cards and rate limits"],
+  ["unpdf", "PDF text extraction, in the browser"],
+  ["Zod", "Validates every model response before it's shown"],
+  ["Vitest", "Unit tests for exporters, filtering and de-duplication"],
+];
+
+export default function About() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-12">
+      <h1 className="font-display text-4xl font-semibold tracking-tight">About SlideCram</h1>
+
+      <section className="mt-8 space-y-4 leading-relaxed">
+        <p>
+          I&rsquo;m <strong>Mohamed Dewidar</strong>, a Computer Science student at Asia Pacific University (APU) in Kuala Lumpur, graduating in 2028. Every week I
+          turn lecture slides into flashcards for exam prep, and doing it by hand takes hours: skipping the admin slides, rewriting bullet points into something I can
+          actually memorise, and formatting it all for Cram.
+        </p>
+        <p>
+          SlideCram automates that. It finds the concepts a lecturer is likely to examine, writes short, memorisation-friendly cards (with mnemonics and &ldquo;X vs
+          Y&rdquo; comparisons where they help), and shows the slide each card came from so you can check it against the lecture. It&rsquo;s free for other APU students to
+          use.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-semibold">How the AI works</h2>
+        <p className="mt-3 leading-relaxed">
+          The slides are split into chunks and embedded into a pgvector index. One model call reads an outline of the deck and lists the exam-relevant concepts. Then,
+          for each concept, the most similar chunks are retrieved and the model writes cards <em>using only that text</em>, citing a slide. If the slides don&rsquo;t
+          support a card, the model returns nothing, and any card citing a slide that wasn&rsquo;t retrieved is dropped. Finally near-duplicate cards are removed by
+          embedding similarity.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-semibold">Tech stack</h2>
+        <dl className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+          {STACK.map(([k, v]) => (
+            <div key={k} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-4">
+              <dt className="font-medium">{k}</dt>
+              <dd className="text-muted">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-semibold">Privacy</h2>
+        <p className="mt-3 leading-relaxed">
+          Your PDF is read in your browser and never uploaded or stored. Only the extracted text goes to the server, where it&rsquo;s sent to the Gemini API and saved as
+          chunks and cards. Every deck is deleted automatically after 30 days. There are no accounts and no tracking.
+        </p>
+      </section>
+
+      <div className="mt-10 flex flex-wrap gap-3">
+        <a href="https://moody-rohy.github.io" className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
+          My portfolio
+        </a>
+        <a href="https://github.com/moody-rohy" className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+          GitHub @moody-rohy
+        </a>
+        <a href="https://github.com/moody-rohy/slidecram" className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+          Source code
+        </a>
+      </div>
+    </div>
+  );
+}
