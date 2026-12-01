@@ -17,7 +17,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const deck = await load(id).catch(() => null);
   return deck
-    ? { title: deck.title, description: `${deck.cards.length} flashcards generated from lecture slides with SlideCram.`, robots: id === "example" ? undefined : { index: false } }
+    ? {
+        title: deck.title,
+        description: `${deck.cards.length} flashcards from ${deck.pageCount} lecture slides. Study free with flip cards, memorize mode and quizzes.`,
+        openGraph: { title: `${deck.title} · ${deck.cards.length} flashcards`, description: "Made with SlideCram. Study free in your browser." },
+        robots: id === "example" ? undefined : { index: false },
+      }
     : { title: "Deck not found" };
 }
 
