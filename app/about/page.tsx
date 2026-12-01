@@ -22,7 +22,7 @@ export default function About() {
         <p>
           I&rsquo;m <strong>Mohamed Dewidar</strong>, a Computer Science student at Asia Pacific University (APU) in Kuala Lumpur, graduating in 2028. Every week I
           turn lecture slides into flashcards for exam prep, and doing it by hand takes hours: skipping the admin slides, rewriting bullet points into something I can
-          actually memorise, and formatting it all for Cram.
+          actually memorise, and formatting it all for my flashcard app.
         </p>
         <p>
           SlideCram automates that. It finds the concepts a lecturer is likely to examine, writes short, memorisation-friendly cards (with mnemonics and &ldquo;X vs

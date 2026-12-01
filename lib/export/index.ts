@@ -12,7 +12,9 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // ---------------------------------------------------------------- Cram.com
 /**
- * Cram.com bulk import: `term[definition|term[definition`
+ * Bulk-import text: `term[definition|term[definition`
+ * Originally Cram.com's import format (Cram retired on 9 Nov 2026); Quizlet
+ * and most flashcard apps accept it with custom separators "[" and "|".
  * - "[" separates term/definition and "|" separates cards, so both are
  *   replaced inside text ("[" → "(", "]" → ")" to keep brackets balanced,
  *   "|" → "/").
@@ -82,13 +84,13 @@ export function toCsv(cards: ExportCard[]): string {
 export type ExportFormat = "cram" | "anki" | "csv";
 
 export const EXPORTS: Record<ExportFormat, { label: string; ext: string; mime: string; build: (c: ExportCard[]) => string }> = {
-  cram: { label: "Cram.com", ext: "txt", mime: "text/plain;charset=utf-8", build: toCram },
+  cram: { label: "Quizlet / text", ext: "txt", mime: "text/plain;charset=utf-8", build: toCram },
   anki: { label: "Anki", ext: "txt", mime: "text/plain;charset=utf-8", build: toAnki },
   csv: { label: "CSV", ext: "csv", mime: "text/csv;charset=utf-8", build: toCsv },
 };
 
 export function exportFileName(title: string, format: ExportFormat): string {
   const base = title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "slidecram-deck";
-  const suffix = format === "cram" ? "-cram" : format === "anki" ? "-anki" : "";
+  const suffix = format === "cram" ? "-import" : format === "anki" ? "-anki" : "";
   return `${base}${suffix}.${EXPORTS[format].ext}`;
 }

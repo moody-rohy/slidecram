@@ -87,7 +87,7 @@ describe("CSV export", () => {
 
 describe("file names", () => {
   it("are filesystem-safe and format-specific", () => {
-    expect(exportFileName("Week 3: Trees/Graphs!", "cram")).toBe("Week-3-Trees-Graphs-cram.txt");
+    expect(exportFileName("Week 3: Trees/Graphs!", "cram")).toBe("Week-3-Trees-Graphs-import.txt");
     expect(exportFileName("Week 3", "anki")).toBe("Week-3-anki.txt");
     expect(exportFileName("???", "csv")).toBe("slidecram-deck.csv");
   });

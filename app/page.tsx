@@ -5,7 +5,7 @@ import { getExampleDeck } from "@/lib/example";
 const STEPS = [
   { n: "1", title: "Upload your slides", body: "Drop in the lecture PDF. It's read in your browser, and admin slides (agenda, outcomes, contact details) are skipped." },
   { n: "2", title: "AI finds what's examinable", body: "Gemini picks out definitions, comparisons, processes and formulas, then writes each card only from the slides it retrieved." },
-  { n: "3", title: "Review and export", body: "Edit, delete or regenerate cards, filter by topic, then export to Cram, Anki or CSV. Every card shows its slide number." },
+  { n: "3", title: "Study or export", body: "Edit or regenerate cards, then study with flip cards, memorize mode and quizzes, or export to Anki, Quizlet or CSV. Every card shows its slide number." },
 ];
 
 export default function Home() {
@@ -18,7 +18,7 @@ export default function Home() {
         <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
           Turn lecture slides into <span className="marker">exam-ready flashcards</span>, each linked to the slide it came from.
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted">Built by an APU student for weekly exam prep. Free, no sign-up, exports to Cram.com and Anki.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted">Built by an APU student for weekly exam prep. Free, no sign-up. Study right here with flip cards, memorize mode and quizzes, or export to Anki and Quizlet.</p>
         <div className="mt-8 max-w-2xl">
           <UploadBox />
         </div>

@@ -2,14 +2,16 @@
 
 **Live app: [slidecram.vercel.app](https://slidecram.vercel.app)** · [Example deck](https://slidecram.vercel.app/deck/example)
 
-> Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Export to Cram.com, Anki or CSV.
+> Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Study them in the browser (flip cards, memorize mode, quizzes) or export to Anki, Quizlet or CSV.
 
 ![SlideCram screenshot](docs/screenshot.png)
 <!-- Live example deck. Swap in a GIF of an upload when you have one. -->
 
 ## Why I built it
 
-I'm a Computer Science student at APU Kuala Lumpur, and every week I turn lecture slides into flashcards for exam prep. Doing it by hand means skipping the agenda and admin slides, rewriting bullet fragments into something memorisable, and formatting everything for Cram. SlideCram does that in one step, and it's free for other students to use.
+I'm a Computer Science student at APU Kuala Lumpur, and every week I turn lecture slides into flashcards for exam prep. Doing it by hand means skipping the agenda and admin slides, rewriting bullet fragments into something memorisable, and formatting everything for a flashcard app. SlideCram does that in one step, and it's free for other students to use.
+
+I originally studied with Cram.com. When Cram shut down on 9 November 2026, I rebuilt its study modes into SlideCram, so the whole loop (slides → cards → studying) now happens in one place.
 
 ## Features
 
@@ -17,8 +19,9 @@ I'm a Computer Science student at APU Kuala Lumpur, and every week I turn lectur
 - **Exam-focused:** finds definitions, comparisons, processes, formulas and key lists; skips title, agenda, learning-outcome, assessment and lecturer-contact slides.
 - **Made for memorising:** short fronts, plain-English backs, plus mnemonics, "X vs Y" comparison cards and acronym breakdowns where they help.
 - **Grounded with RAG:** every card is written only from retrieved slide text and shows its **source slide number**.
-- **Review in the browser:** edit, delete or regenerate any card; filter by topic.
-- **Three exports:** Cram.com (`term[definition|term[definition`), Anki (tab-separated `.txt` with topic tags), CSV (front, back, topic, source slide).
+- **Review in the browser:** edit, delete or regenerate any card; filter by topic; switch between card grid and a term/definition list.
+- **Study modes (modelled on Cram.com's):** **Cards** (3D flip cards, Space to flip, arrow keys, shuffle, definition-first), **Memorize** (mark knew it/didn't know; missed cards repeat in new rounds until learned; score at the end) and **Test** (multiple-choice quiz with distractors from the same topic).
+- **Three exports:** import text (`term[definition|term[definition`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV (front, back, topic, source slide).
 - **Shareable decks:** a view-only share link for classmates, plus a private edit link for the creator. Decks auto-delete after 30 days.
 - **Built for a free tier:** 5 decks per IP per day, streamed progress, clear errors for scanned PDFs, oversized files and exhausted quota.
 - Mobile-friendly, keyboard accessible, dark/light theme.
@@ -39,7 +42,8 @@ flowchart LR
     I --> J[Quality pass<br/>citation check, dedupe cos > 0.92,<br/>cap 60, sort by topic and slide]
     J --> K[(decks + cards)]
     K --> L[Review UI<br/>edit / delete / regenerate / filter]
-    L --> M[Export<br/>Cram · Anki · CSV]
+    L --> S[Study modes<br/>Cards · Memorize · Test]
+    L --> M[Export<br/>Quizlet text · Anki · CSV]
 ```
 
 ## How the AI works
@@ -76,7 +80,7 @@ The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked 
 | Retrieval | Supabase Postgres + pgvector (HNSW, cosine), `match_chunks` RPC |
 | PDF | `unpdf` (serverless PDF.js build), run in the browser |
 | Validation | Zod on every model response and every API input |
-| Tests | Vitest (exporters, admin filter, chunking, de-duplication, prompts) |
+| Tests | Vitest (exporters, admin filter, chunking, de-duplication, prompts, study modes) |
 | Hosting | Vercel (free tier) |
 
 ## Project structure
@@ -85,11 +89,12 @@ The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked 
 app/                  Pages (/, /deck/[id], /about) and API routes
   api/generate/       Streaming pipeline endpoint (NDJSON progress events)
   api/decks/[id]/     Read deck; edit/delete/regenerate cards (edit-token protected)
-components/           UploadBox, DeckView, CardItem, ThemeToggle
+components/           UploadBox, DeckView, CardItem, StudyView, ThemeToggle
 lib/ai/               Gemini wrapper, pipeline, regenerate, Zod schemas, de-duplication
 lib/pdf/              Text extraction, admin-slide filter, chunking
 lib/db/               Supabase data access, rate limiting
-lib/export/           Cram, Anki and CSV exporters
+lib/export/           Import-text, Anki and CSV exporters
+lib/study/            Study-mode logic (shuffle, memorize rounds, multiple-choice builder)
 lib/prompts/          Versioned prompt templates with design notes
 lib/example/          Static example deck shown on the homepage
 supabase/migrations/  Tables, pgvector index, match_chunks + rate-limit functions, pg_cron cleanup
@@ -131,7 +136,8 @@ npm run example      # regenerate the homepage example deck from the sample PDF
 - Grounding matters more than prompt wording: letting the model return `null`, and automatically dropping cards that cite slides it never saw, cut invented content far more than adding "don't hallucinate" to the prompt.
 - Designing for a free tier changes the architecture: batching concepts per call, retrying on rate limits, falling back across models, and rate-limiting per IP were as important as the AI itself.
 - Real deployment constraints shape the design: Vercel's 4.5 MB request limit pushed PDF parsing into the browser, which turned out to be better for privacy too.
-- Exporters need tests: Cram's `[` and `|` separators, Anki's tab and HTML handling, and CSV quoting each break imports in different ways.
+- Exporters need tests: the `[` and `|` import separators, Anki's tab and HTML handling, and CSV quoting each break imports in different ways.
+- Don't depend on one platform: Cram.com shut down while I was building this, so I moved its study modes into SlideCram and kept the exports open (Anki, Quizlet, CSV).
 
 ## Author
 
