@@ -1,11 +1,12 @@
 # SlideCram
 
+[![CI](https://github.com/moody-rohy/slidecram/actions/workflows/ci.yml/badge.svg)](https://github.com/moody-rohy/slidecram/actions/workflows/ci.yml)
+
 **Live app: [slidecram.vercel.app](https://slidecram.vercel.app)** · [Example deck](https://slidecram.vercel.app/deck/example)
 
 > Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Study them in the browser (flip cards, memorize mode, quizzes) or export to Anki, Quizlet or CSV.
 
-![SlideCram screenshot](docs/screenshot.png)
-<!-- Live example deck. Swap in a GIF of an upload when you have one. -->
+![SlideCram demo: hero demo, swipe-to-grade Memorize mode and Test mode](docs/demo.gif)
 
 ## Why I built it
 
@@ -16,22 +17,25 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 ## Features
 
 - **PDF in, flashcards out:** up to 25 MB / 150 slides. The PDF is read in the browser and never uploaded.
+- **Scanned slides and diagrams:** if a PDF has no text layer, pages are rendered in the browser and read by Gemini vision. In normal decks, slides that are mostly a diagram or chart get a short factual description, so they produce cards too.
 - **Exam-focused:** finds definitions, comparisons, processes, formulas and key lists; skips title, agenda, learning-outcome, assessment and lecturer-contact slides.
-- **Made for memorising:** short fronts, plain-English backs, plus mnemonics, "X vs Y" comparison cards and acronym breakdowns where they help.
+- **Made for memorising:** short fronts, plain-English backs, mnemonics, "X vs Y" comparisons, acronym breakdowns and optional **fill-in-the-blank** cards. Choose **Quick revision** (~20 cards) or **Full exam prep** (up to 60).
 - **Grounded with RAG:** every card is written only from retrieved slide text and shows its **source slide number**.
-- **Review in the browser:** edit, delete or regenerate any card; filter by topic; switch between card grid and a term/definition list.
-- **Study modes (modelled on Cram.com's):** **Cards** (3D flip cards, Space to flip, arrow keys, shuffle, definition-first), **Memorize** (mark knew it/didn't know; missed cards repeat in new rounds until learned; score at the end) and **Test** (multiple-choice quiz with distractors from the same topic).
-- **Three exports:** import text (`term[definition|term[definition`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV (front, back, topic, source slide).
-- **Shareable decks:** a view-only share link for classmates, plus a private edit link for the creator. Decks auto-delete after 30 days.
-- **Your decks:** every deck you make is listed on the homepage (stored on your device only), with one-click Study and Open.
-- **Built for a free tier:** 5 decks per IP per day, streamed progress, clear errors for scanned PDFs, oversized files and exhausted quota.
-- Mobile-friendly, keyboard accessible, dark/light theme.
+- **Study modes:** **Review** (spaced repetition: cards come back after 1, 3, 7, 16 and 35 days, missed cards tomorrow, max 20 new a day), **Cards** (3D flip cards), **Memorize** (swipe right if you knew it, left if you didn't; missed cards repeat) and **Test** (multiple choice with same-topic distractors).
+- **Fluid, Apple-style interactions:** cards follow your finger 1:1, carry your swipe velocity into a spring, use momentum projection to decide and rubber-band where a swipe isn't allowed. Keyboard shortcuts throughout; reduced-motion and reduced-transparency respected.
+- **Your decks:** every deck you make or review is listed on the homepage with today's due count. **Combine** several lectures into one de-duplicated exam deck.
+- **Works offline and installs as an app** (PWA): decks you've opened can be studied with no signal.
+- **Share links with previews:** deck links show a rich preview (title, card count, a sample card) in WhatsApp, Telegram and other link previews. Share links are view-only; the creator keeps a private edit link.
+- **Three exports:** import text (`term[definition|…`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV.
+- **Built for a free tier:** 5 decks per IP per day, streamed progress, model fallback, clear errors. Decks auto-delete after 30 days.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     A[Student's browser<br/>PDF upload] -->|unpdf: text per slide<br/>PDF never leaves device| B[Rule-based filter<br/>drop title/agenda/admin slides]
+    A -->|scanned pages or diagram slides<br/>rendered to JPEG| V[/api/vision<br/>Gemini vision: OCR + diagram descriptions/]
+    V --> B
     B --> C[/api/generate<br/>Next.js route, streams progress/]
     C --> D[Chunk ~500 tokens<br/>with Slide N markers]
     D --> E[Gemini embeddings<br/>768-dim]
@@ -43,7 +47,7 @@ flowchart LR
     I --> J[Quality pass<br/>citation check, dedupe cos > 0.92,<br/>cap 60, sort by topic and slide]
     J --> K[(decks + cards)]
     K --> L[Review UI<br/>edit / delete / regenerate / filter]
-    L --> S[Study modes<br/>Cards · Memorize · Test]
+    L --> S[Study modes<br/>Review spaced repetition · Cards · Memorize · Test]
     L --> M[Export<br/>Quizlet text · Anki · CSV]
 ```
 
@@ -61,7 +65,7 @@ flowchart LR
 
 ### Prompt design
 
-Prompts live in [`lib/prompts/`](lib/prompts) as versioned, commented template files (`concepts.v1.ts`, `cards.v1.ts`, `regenerate.v1.ts`). Each starts with a **Design notes** block explaining its choices: an outline instead of full text for concept extraction, an explicit "never include" list for admin content, "null is a valid answer" for grounding, citation rules, word limits that force rephrasing over copying, and mnemonics only "where they clearly help". Every deck records which prompt versions produced it (`decks.prompt_versions`), so prompt changes can be compared.
+Prompts live in [`lib/prompts/`](lib/prompts) as versioned, commented template files (`concepts.v1.ts` → `concepts.v2.ts`, `cards.v1.ts` → `cards.v2.ts`, `regenerate.v1.ts`, `vision.v1.ts`). Older versions are kept so the changes are visible: v2 of the concept prompt asks for one concept per examinable fact after v1 produced too few cards with Flash-Lite, and v2 of the card prompt adds fill-in-the-blank cards. Each starts with a **Design notes** block explaining its choices: an outline instead of full text for concept extraction, an explicit "never include" list for admin content, "null is a valid answer" for grounding, citation rules, word limits that force rephrasing over copying, and mnemonics only "where they clearly help". Every deck records which prompt versions produced it (`decks.prompt_versions`), so prompt changes can be compared.
 
 To change a prompt: copy `cards.v1.ts` to `cards.v2.ts`, edit it, bump `version`, and point the import in `lib/prompts/index.ts` at the new file. `npm test` checks every template renders with no missing placeholders.
 
@@ -81,7 +85,9 @@ The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked 
 | Retrieval | Supabase Postgres + pgvector (HNSW, cosine), `match_chunks` RPC |
 | PDF | `unpdf` (serverless PDF.js build), run in the browser |
 | Validation | Zod on every model response and every API input |
-| Tests | Vitest (exporters, admin filter, chunking, de-duplication, prompts, study modes) |
+| Motion | Motion (spring physics for swipeable cards) |
+| Tests | Vitest: exporters, admin filter, chunking, de-duplication, prompts, study modes, spaced repetition, gesture physics, vision planning |
+| CI | GitHub Actions: lint, type-check, tests and build on every push |
 | Hosting | Vercel (free tier) |
 
 ## Project structure
@@ -95,7 +101,10 @@ lib/ai/               Gemini wrapper, pipeline, regenerate, Zod schemas, de-dupl
 lib/pdf/              Text extraction, admin-slide filter, chunking
 lib/db/               Supabase data access, rate limiting
 lib/export/           Import-text, Anki and CSV exporters
-lib/study/            Study-mode logic (shuffle, memorize rounds, multiple-choice builder)
+lib/study/            Study logic: memorize rounds, multiple choice, spaced repetition (srs.ts), swipe physics (gesture.ts)
+lib/client/           Browser storage: your decks, edit tokens, spaced-repetition progress
+lib/og/               Open Graph image layout for link previews
+public/sw.js          Service worker for offline study
 lib/prompts/          Versioned prompt templates with design notes
 lib/example/          Static example deck shown on the homepage
 supabase/migrations/  Tables, pgvector index, match_chunks + rate-limit functions, pg_cron cleanup
