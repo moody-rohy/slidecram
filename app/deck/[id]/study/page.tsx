@@ -21,12 +21,14 @@ export default async function StudyPage({ params, searchParams }: Props) {
   const { mode } = await searchParams;
   const deck = await load(id);
   if (!deck || deck.cards.length === 0) notFound();
-  const initialMode = mode === "memorize" || mode === "test" ? mode : "cards";
+  const initialMode = mode === "memorize" || mode === "test" || mode === "review" ? mode : "cards";
   return (
     <StudyView
       deckId={id}
       title={deck.title}
       initialMode={initialMode}
+      createdAt={deck.createdAt}
+      expiresAt={deck.expiresAt}
       cards={deck.cards.map((c) => ({ id: c.id, front: c.front, back: c.back, topic: c.topic, sourcePage: c.sourcePage }))}
     />
   );

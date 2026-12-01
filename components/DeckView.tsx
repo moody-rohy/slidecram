@@ -6,6 +6,7 @@ import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
+import { useDueCount } from "@/lib/client/srsStore";
 import { CardItem } from "./CardItem";
 
 export function DeckView({ deck }: { deck: Deck }) {
@@ -134,6 +135,7 @@ export function DeckView({ deck }: { deck: Deck }) {
     flash("Card regenerated");
   };
 
+  const due = useDueCount(deck.isExample ? "example" : deck.id, cards.length);
   const studyHref = (mode: string) => `/deck/${deck.isExample ? "example" : deck.id}/study${mode === "cards" ? "" : `?mode=${mode}`}`;
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/deck/${deck.id}` : "";
   const expires = deck.expiresAt ? new Date(deck.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
@@ -175,16 +177,19 @@ export function DeckView({ deck }: { deck: Deck }) {
             <h2 id="study-h" className="font-semibold">
               Study these cards
             </h2>
-            <p className="text-sm text-muted">Flip cards, drill the ones you miss, or quiz yourself, right here in the browser.</p>
+            <p className="text-sm text-muted">Review brings each card back just before you&rsquo;d forget it. Progress is saved on this device.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={studyHref("cards")} className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
-              Study cards
+            <Link href={studyHref("review")} className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink hover:brightness-110">
+              {due ? `Review ${due} today` : "Review"}
             </Link>
-            <Link href={studyHref("memorize")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
+            <Link href={studyHref("cards")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:brightness-95">
+              Cards
+            </Link>
+            <Link href={studyHref("memorize")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:brightness-95">
               Memorize
             </Link>
-            <Link href={studyHref("test")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
+            <Link href={studyHref("test")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:brightness-95">
               Test
             </Link>
           </div>

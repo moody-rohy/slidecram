@@ -4,11 +4,15 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SwipeCard, type SwipeHandle } from "./SwipeCard";
 import { answerMemorize, buildTest, memorizeScore, shuffle, startMemorize, type MemorizeState, type StudyCard, type TestQuestion } from "@/lib/study";
+import { dayKey, nextDue, recordAnswer, reviewQueue, type DeckSrs } from "@/lib/study/srs";
+import { loadDeckSrs, saveDeckSrs } from "@/lib/client/srsStore";
+import { rememberDeck } from "@/lib/client/myDecks";
 
-type Mode = "cards" | "memorize" | "test";
+type Mode = "cards" | "memorize" | "review" | "test";
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "cards", label: "Cards", hint: "Flip through every card" },
   { id: "memorize", label: "Memorize", hint: "Missed cards come back until you know them" },
+  { id: "review", label: "Review", hint: "Today's spaced-repetition reviews" },
   { id: "test", label: "Test", hint: "Multiple-choice quiz" },
 ];
 
@@ -22,7 +26,21 @@ function loadPrefs(): { shuffled: boolean; backFirst: boolean } {
   }
 }
 
-export function StudyView({ deckId, title, cards: allCards, initialMode = "cards" }: { deckId: string; title: string; cards: StudyCard[]; initialMode?: Mode }) {
+export function StudyView({
+  deckId,
+  title,
+  cards: allCards,
+  initialMode = "cards",
+  createdAt,
+  expiresAt,
+}: {
+  deckId: string;
+  title: string;
+  cards: StudyCard[];
+  initialMode?: Mode;
+  createdAt: string;
+  expiresAt: string | null;
+}) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [topic, setTopic] = useState("all");
   const [shuffled, setShuffled] = useState(false);
@@ -61,7 +79,7 @@ export function StudyView({ deckId, title, cards: allCards, initialMode = "cards
         </div>
       </div>
 
-      <div role="tablist" aria-label="Study mode" className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-surface-2 p-1">
+      <div role="tablist" aria-label="Study mode" className="mt-5 grid grid-cols-4 gap-1 rounded-full bg-surface-2 p-1">
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -113,6 +131,17 @@ export function StudyView({ deckId, title, cards: allCards, initialMode = "cards
           <CardsMode key={`c-${seed}-${topic}`} cards={cards} backFirst={backFirst} onRestart={() => setSeed((s) => s + 1)} />
         ) : mode === "memorize" ? (
           <MemorizeMode key={`m-${seed}-${topic}`} cards={cards} backFirst={backFirst} onRestart={() => setSeed((s) => s + 1)} />
+        ) : mode === "review" ? (
+          <ReviewMode
+            key={`r-${seed}-${topic}`}
+            deckId={deckId}
+            cards={cards}
+            backFirst={backFirst}
+            shuffled={shuffled}
+            onPractise={() => setMode("memorize")}
+            // Decks you review (even a classmate's shared deck) appear in "Your decks" with their due count.
+            onFirstAnswer={() => rememberDeck({ id: deckId, title, cardCount: allCards.length, createdAt, expiresAt })}
+          />
         ) : (
           <TestMode key={`t-${seed}-${topic}`} cards={cards} onRestart={() => setSeed((s) => s + 1)} />
         )}
@@ -309,6 +338,143 @@ function MemorizeMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; bac
           <Kbd>Space</Kbd> flip, then <Kbd>→</Kbd> knew it or <Kbd>←</Kbd> didn&rsquo;t, or drag the card
         </span>
       </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Review mode (spaced repetition)
+function ReviewMode({
+  deckId,
+  cards,
+  backFirst,
+  shuffled,
+  onPractise,
+  onFirstAnswer,
+}: {
+  deckId: string;
+  cards: StudyCard[];
+  backFirst: boolean;
+  shuffled: boolean;
+  onPractise: () => void;
+  onFirstAnswer: () => void;
+}) {
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const today = dayKey();
+  const [srs, setSrs] = useState<DeckSrs | null>(null);
+  const [session, setSession] = useState<MemorizeState | null>(null);
+  const [counts, setCounts] = useState({ due: 0, fresh: 0 });
+  const answered = useRef(new Set<string>());
+  const [flipped, setFlipped] = useState(false);
+  const swipe = useRef<SwipeHandle>(null);
+
+  useEffect(() => {
+    const state = loadDeckSrs(deckId);
+    const { due, fresh } = reviewQueue(
+      cards.map((c) => c.id),
+      state,
+      today,
+    );
+    const ids = [...due, ...fresh];
+    setSrs(state);
+    setCounts({ due: due.length, fresh: fresh.length });
+    setSession(startMemorize(shuffled ? shuffle(ids) : ids));
+    // Built once per session; later answers update srs without rebuilding the queue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const grade = (knew: boolean) => {
+    if (!flipped) return setFlipped(true);
+    swipe.current?.fling(knew ? "right" : "left");
+  };
+  const onSwipe = (dir: "left" | "right") => {
+    if (!session || !srs) return;
+    const id = session.queue[0];
+    const knew = dir === "right";
+    // Only the first answer in a session schedules the card; repeats are practice.
+    if (!answered.current.has(id)) {
+      answered.current.add(id);
+      if (answered.current.size === 1) onFirstAnswer();
+      const next = recordAnswer(srs, id, knew, today);
+      setSrs(next);
+      saveDeckSrs(deckId, next);
+    }
+    setSession((s) => (s ? answerMemorize(s, knew) : s));
+    setFlipped(false);
+  };
+  useKeys((e) => {
+    if (!session || session.done) return;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      setFlipped((f) => !f);
+    } else if (e.key === "1" || e.key === "ArrowLeft") grade(false);
+    else if (e.key === "2" || e.key === "ArrowRight") grade(true);
+  });
+
+  if (!session || !srs) return null;
+
+  const fmtDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const upcoming = nextDue(srs, today);
+
+  if (session.done) {
+    const total = counts.due + counts.fresh;
+    if (total === 0) {
+      return (
+        <div className="rounded-[2rem] bg-surface p-8 text-center shadow-tile sm:p-10">
+          <p className="font-display text-4xl font-semibold">All caught up.</p>
+          <p className="mt-3 text-muted">{upcoming ? `Your next review is on ${fmtDay(upcoming)}.` : "Nothing to review in this topic yet."}</p>
+          <button type="button" onClick={onPractise} className="mt-6 rounded-full bg-surface-2 px-5 py-2.5 font-medium hover:brightness-95">
+            Practise anyway in Memorize
+          </button>
+        </div>
+      );
+    }
+    const missed = session.everMissed.length;
+    return (
+      <div className="rounded-[2rem] bg-surface p-8 text-center shadow-tile sm:p-10" aria-live="polite">
+        <p className="font-display text-4xl font-semibold">Done for today.</p>
+        <p className="mt-3 text-muted">
+          You reviewed {total} card{total === 1 ? "" : "s"}
+          {missed ? `, and ${missed} will come back tomorrow` : ", and knew every one"}.
+          {upcoming ? ` Next review: ${fmtDay(upcoming)}.` : ""}
+        </p>
+        <p className="mx-auto mt-6 max-w-md text-sm text-muted">
+          Cards you know come back after 1, 3, 7, 16 and then 35 days. Cards you miss start again tomorrow. Progress is saved on this device.
+        </p>
+      </div>
+    );
+  }
+
+  const card = byId.get(session.queue[0]);
+  if (!card) return null;
+  const isNew = !srs.cards[card.id] && !answered.current.has(card.id);
+  return (
+    <div>
+      <Progress
+        value={counts.due + counts.fresh - session.queue.length - session.missedThisRound.length}
+        total={counts.due + counts.fresh}
+        label={session.round === 1 ? `${counts.due} due, ${counts.fresh} new today` : `Going over ${session.queue.length} missed card${session.queue.length === 1 ? "" : "s"}`}
+      />
+      <SwipeCard handleRef={swipe} tone="grade" canSwipe={() => flipped} onSwipe={onSwipe} leftLabel="Didn't know" rightLabel="Knew it" blockedHint="Flip it first, then swipe">
+        <div className="relative">
+          {isNew && <span className="absolute -top-2 left-6 z-10 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">New</span>}
+          <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
+        </div>
+      </SwipeCard>
+      {flipped ? (
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => grade(false)} className="rounded-full bg-danger/10 px-4 py-3 font-semibold text-danger hover:bg-danger/15">
+            ✗ Didn&rsquo;t know
+          </button>
+          <button type="button" onClick={() => grade(true)} className="rounded-full bg-ok/10 px-4 py-3 font-semibold text-ok hover:bg-ok/15">
+            ✓ Knew it
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setFlipped(true)} className="mt-5 w-full rounded-full bg-accent px-4 py-3 font-semibold text-accent-ink hover:brightness-110">
+          Show answer
+        </button>
+      )}
+      <p className="mt-4 text-center text-xs text-muted">Swipe right if you knew it, left if you didn&rsquo;t. Progress is saved on this device.</p>
     </div>
   );
 }
