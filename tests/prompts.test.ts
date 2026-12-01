@@ -13,11 +13,12 @@ describe("prompt templates", () => {
     const block = render(prompts.cards.conceptBlock, { id: 1, name: "n", type: "definition", topic: "t", excerpts: "e" });
     const cards = render(prompts.cards.user, { title: "t", blocks: block });
     const regen = render(prompts.regenerate.user, { front: "f", back: "b", excerpts: "e" });
-    for (const s of [concepts, cards, regen, prompts.cards.system, prompts.regenerate.system]) expect(s).not.toMatch(/\{\{/);
+    const cardsSystem = render(prompts.cards.system, { clozeRule: prompts.cards.clozeOn });
+    for (const s of [concepts, cards, regen, cardsSystem, prompts.regenerate.system]) expect(s).not.toMatch(/\{\{/);
   });
 
   it("are versioned", () => {
-    expect(promptVersions).toEqual({ concepts: "concepts.v2", cards: "cards.v1", regenerate: "regenerate.v1" });
+    expect(promptVersions).toEqual({ concepts: "concepts.v2", cards: "cards.v2", regenerate: "regenerate.v1", vision: "vision.v1" });
   });
 });
 

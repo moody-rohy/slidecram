@@ -1,5 +1,5 @@
 import "server-only";
-import type { Card, CardKind, Chunk, Concept, PageText, ProgressEvent } from "@/lib/types";
+import type { Card, CardKind, Chunk, Concept, DeckOptions, PageText, ProgressEvent } from "@/lib/types";
 import { filterPages } from "@/lib/pdf/filter";
 import { buildOutline, chunkPages } from "@/lib/pdf/chunk";
 import { prompts, render } from "@/lib/prompts";
@@ -16,6 +16,12 @@ import { capAndSort, dedupeByEmbedding, dropExactDuplicates, MAX_CARDS } from ".
  */
 
 export const MAX_CONCEPTS = 40;
+
+/** Deck-size presets chosen on upload. */
+export const STYLE_LIMITS = {
+  quick: { concepts: 14, cards: 20 },
+  full: { concepts: MAX_CONCEPTS, cards: MAX_CARDS },
+} as const;
 export const TOP_K = 4;
 const CONCEPTS_PER_CALL = 5;
 const CONCURRENCY = 2;
@@ -60,10 +66,10 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number
   return out;
 }
 
-export async function extractConcepts(title: string, kept: PageText[]): Promise<{ concepts: Concept[]; model: string }> {
+export async function extractConcepts(title: string, kept: PageText[], maxConcepts = MAX_CONCEPTS): Promise<{ concepts: Concept[]; model: string }> {
   const validPages = new Set(kept.map((p) => p.page));
   const { data, model } = await generateJson({
-    system: render(prompts.concepts.system, { maxConcepts: MAX_CONCEPTS, targetConcepts: Math.min(MAX_CONCEPTS, Math.max(6, kept.length * 3)) }),
+    system: render(prompts.concepts.system, { maxConcepts, targetConcepts: Math.min(maxConcepts, Math.max(6, kept.length * 3)) }),
     user: render(prompts.concepts.user, { title, outline: buildOutline(kept) }),
     schema: prompts.concepts.responseJsonSchema,
     temperature: 0.2,
@@ -74,12 +80,12 @@ export async function extractConcepts(title: string, kept: PageText[]): Promise<
   const concepts = parseEach(ConceptSchema, parsed.data.concepts)
     .map((c) => ({ ...c, pages: c.pages.filter((p) => validPages.has(p)) }))
     .sort((a, b) => b.importance - a.importance)
-    .slice(0, MAX_CONCEPTS)
+    .slice(0, maxConcepts)
     .map((c, id) => ({ ...c, id }));
   return { concepts, model };
 }
 
-async function writeCardsForBatch(title: string, batch: { concept: Concept; excerpts: Chunk[] }[]): Promise<DraftCard[]> {
+async function writeCardsForBatch(title: string, batch: { concept: Concept; excerpts: Chunk[] }[], cloze = false): Promise<DraftCard[]> {
   const blocks = batch
     .map(({ concept, excerpts }) =>
       render(prompts.cards.conceptBlock, {
@@ -93,7 +99,7 @@ async function writeCardsForBatch(title: string, batch: { concept: Concept; exce
     .join("\n\n");
 
   const { data } = await generateJson({
-    system: prompts.cards.system,
+    system: render(prompts.cards.system, { clozeRule: cloze ? prompts.cards.clozeOn : prompts.cards.clozeOff }),
     user: render(prompts.cards.user, { title, blocks }),
     schema: prompts.cards.responseJsonSchema,
     temperature: 0.4,
@@ -123,8 +129,16 @@ async function writeCardsForBatch(title: string, batch: { concept: Concept; exce
   return cards;
 }
 
-export async function runPipeline(opts: { title: string; pages: PageText[]; store: VectorStore; onProgress: Progress }): Promise<{ cards: Omit<Card, "id">[]; model: string }> {
+export async function runPipeline(opts: {
+  title: string;
+  pages: PageText[];
+  store: VectorStore;
+  onProgress: Progress;
+  options?: DeckOptions;
+}): Promise<{ cards: Omit<Card, "id">[]; model: string }> {
   const { title, store, onProgress } = opts;
+  const options: DeckOptions = opts.options ?? { style: "full", cloze: false };
+  const limits = STYLE_LIMITS[options.style];
 
   // 1. Extract (done in the browser) + rule-based filter
   onProgress({ type: "progress", stage: "reading", message: "Reading slides…" });
@@ -139,7 +153,7 @@ export async function runPipeline(opts: { title: string; pages: PageText[]; stor
 
   // 3. Concepts
   onProgress({ type: "progress", stage: "concepts", message: "Finding key concepts…" });
-  const { concepts, model } = await extractConcepts(title, kept);
+  const { concepts, model } = await extractConcepts(title, kept, limits.concepts);
   if (concepts.length === 0) throw new PipelineError("no-concepts", "We couldn't find exam-relevant concepts in these slides.");
 
   // 4. Retrieval per concept, then grounded card writing in batches
@@ -159,7 +173,7 @@ export async function runPipeline(opts: { title: string; pages: PageText[]; stor
   const results = await mapLimit(batches, CONCURRENCY, async (batch) => {
     let cards: DraftCard[] = [];
     try {
-      cards = await writeCardsForBatch(title, batch);
+      cards = await writeCardsForBatch(title, batch, options.cloze);
     } catch (err) {
       // Quota/config errors are fatal; anything else just skips this batch.
       if (err instanceof AiError && (err.code === "quota" || err.code === "config")) throw err;
@@ -184,7 +198,7 @@ export async function runPipeline(opts: { title: string; pages: PageText[]; stor
     const vecs = await embed(drafts.map((c) => `${c.front}: ${c.back}`), "SEMANTIC_SIMILARITY");
     drafts = dedupeByEmbedding(drafts, vecs, (c) => c.importance);
   }
-  const sorted = capAndSort(drafts, MAX_CARDS);
+  const sorted = capAndSort(drafts, limits.cards);
   return {
     cards: sorted.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position })),
     model,

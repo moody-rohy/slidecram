@@ -36,7 +36,7 @@ export const responseJsonSchema = {
       properties: {
         front: { type: "string" },
         back: { type: "string" },
-        kind: { type: "string", enum: ["definition", "comparison", "process", "formula", "list", "acronym", "mnemonic"] },
+        kind: { type: "string", enum: ["definition", "comparison", "process", "formula", "list", "acronym", "mnemonic", "cloze"] },
         source_slide: { type: "integer" },
       },
       required: ["front", "back", "kind", "source_slide"],

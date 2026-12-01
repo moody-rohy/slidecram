@@ -11,6 +11,7 @@ const KIND_LABEL: Record<Card["kind"], string> = {
   list: "List",
   acronym: "Acronym",
   mnemonic: "Mnemonic",
+  cloze: "Fill in the blank",
 };
 
 type Props = {

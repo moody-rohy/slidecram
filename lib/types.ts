@@ -7,7 +7,8 @@ export type CardKind =
   | "formula"
   | "list"
   | "acronym"
-  | "mnemonic";
+  | "mnemonic"
+  | "cloze";
 
 export interface Card {
   id: string;
@@ -59,3 +60,9 @@ export type ProgressEvent =
   | { type: "progress"; stage: "reading" | "embedding" | "concepts" | "cards" | "polishing" | "saving"; message: string; done?: number; total?: number }
   | { type: "done"; deckId: string; editToken: string; cardCount: number }
   | { type: "error"; code: string; message: string };
+
+export type DeckStyle = "quick" | "full";
+export interface DeckOptions {
+  style: DeckStyle;
+  cloze: boolean;
+}

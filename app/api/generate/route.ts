@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   }
   const parsed = GenerateRequestSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, "bad-request", "The extracted slide text was invalid or too large.");
-  const { title, pages, totalPages } = parsed.data;
+  const { title, pages, totalPages, style, cloze } = parsed.data;
 
   const ipHash = hashIp(clientIp(req));
   try {
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
           add: (chunks, embeddings) => insertChunks(id, chunks, embeddings),
           match: (embedding, k) => matchChunks(id, embedding, k),
         };
-        const { cards, model } = await runPipeline({ title, pages, store, onProgress: send });
+        const { cards, model } = await runPipeline({ title, pages, store, onProgress: send, options: { style, cloze } });
         send({ type: "progress", stage: "saving", message: "Saving your deck…" });
         await insertCards(id, cards);
         await setDeckModel(id, model);
