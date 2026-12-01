@@ -45,7 +45,8 @@ export async function POST(req: Request) {
     if (!(await consumeRateLimit(ipHash))) {
       return jsonError(429, "rate-limit", `You've made ${DAILY_DECK_LIMIT} decks today, which is the daily limit for this free app. It resets at midnight (UTC). Your existing decks are still available from their links.`);
     }
-  } catch {
+  } catch (err) {
+    console.error("rate limit / database error", err);
     return jsonError(503, "db", "The database is unavailable right now. Please try again shortly.");
   }
 
