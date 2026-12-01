@@ -3,6 +3,7 @@ import "@fontsource-variable/inter/opsz.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: { default: "SlideCram: lecture slides to flashcards", template: "%s · SlideCram" },
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ??
       (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   ),
-  openGraph: { title: "SlideCram", description: "Lecture slides → exam-ready flashcards in about a minute." },
+  openGraph: { title: "SlideCram", description: "Lecture slides in. Flashcards out. Exam-ready cards in about a minute.", siteName: "SlideCram", type: "website" },
+  twitter: { card: "summary_large_image" },
+  appleWebApp: { capable: true, title: "SlideCram", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -49,6 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </a>
         </footer>
         <SiteAnalytics />
+        <AppShell />
       </body>
     </html>
   );
