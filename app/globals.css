@@ -61,7 +61,87 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Ease light/dark switches instead of an abrupt brightness jump. */
+  transition: background-color 250ms ease, color 250ms ease;
+}
+
+@layer base {
+  /* Size-specific tracking (apple-design §15): display type tightens as it grows,
+     small text opens up slightly. Utilities still override where set. */
+  .font-display {
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
+  }
+  h1.font-display {
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .text-xs {
+    letter-spacing: 0.012em;
+  }
+
+  /* Response: feedback lands on press, not release (apple-design §1).
+     Uses the independent "scale" property so it never fights element transforms. */
+  :is(button, a.rounded-lg, a.rounded-xl, a.rounded-2xl, a.rounded-full, label[for]):not(:disabled):not(.no-press) {
+    transition-property: scale, background-color, border-color, color, opacity;
+    transition-duration: 100ms;
+    transition-timing-function: ease-out;
+  }
+  :is(button, a.rounded-lg, a.rounded-xl, a.rounded-full, label[for]):not(:disabled):not(.no-press):active {
+    scale: 0.97;
+  }
+  a.rounded-2xl:active {
+    scale: 0.985; /* bigger surfaces move less */
+  }
+}
+
+/* Toasts rise from the bottom edge they live on (enter/exit on the same path). */
+.toast {
+  animation: toast-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* Translucent header material */
+.glass {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transition: box-shadow 200ms ease;
+}
+.glass[data-scrolled] {
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--border) 70%, transparent),
+    0 10px 24px -18px rgb(0 0 0 / 0.35);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .glass {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 1px 0 var(--text);
+  }
+  :root {
+    --border: #77736a;
+    --muted: #3f3c36;
+  }
+  .dark {
+    --border: #8a8a93;
+    --muted: #cfcdc6;
+  }
 }
 
 :focus-visible {

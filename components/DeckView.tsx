@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
@@ -12,7 +12,9 @@ export function DeckView({ deck }: { deck: Deck }) {
   const [cards, setCards] = useState<Card[]>(deck.cards);
   const [topic, setTopic] = useState<string>("all");
   const [token, setToken] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ msg: string; undo?: () => void } | null>(null);
+  // Deletes wait a few seconds so they can be undone (forgiveness over confirm dialogs).
+  const pendingDeletes = useRef(new Map<string, { card: Card; index: number; timer: ReturnType<typeof setTimeout> }>());
   const [view, setView] = useState<"grid" | "list">("grid");
 
   // Pick up the edit token from localStorage, or from a private "#edit=" link.
@@ -38,9 +40,10 @@ export function DeckView({ deck }: { deck: Deck }) {
   const visible = topic === "all" ? cards : cards.filter((c) => c.topic === topic);
   const canEdit = Boolean(token) && !deck.isExample;
 
-  function flash(msg: string) {
-    setNotice(msg);
-    setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3000);
+  function flash(msg: string, undo?: () => void) {
+    const n = { msg, undo };
+    setNotice(n);
+    setTimeout(() => setNotice((cur) => (cur === n ? null : cur)), undo ? 6000 : 3000);
   }
 
   function download(format: ExportFormat) {
@@ -81,11 +84,50 @@ export function DeckView({ deck }: { deck: Deck }) {
     if (updated) setCards((cs) => cs.map((c) => (c.id === id ? updated : c)));
     flash("Card saved");
   };
+  const sendDelete = useCallback(
+    (id: string, keepalive = false) =>
+      fetch(`/api/decks/${deck.id}/cards/${id}`, { method: "DELETE", headers: { "x-edit-token": token ?? "" }, keepalive }).catch(() => {}),
+    [deck.id, token],
+  );
   const onDelete = async (id: string) => {
-    await api(id, "DELETE");
+    const index = cards.findIndex((c) => c.id === id);
+    const card = cards[index];
+    if (!card) return;
     setCards((cs) => cs.filter((c) => c.id !== id));
-    flash("Card deleted");
+    const timer = setTimeout(() => {
+      pendingDeletes.current.delete(id);
+      sendDelete(id);
+    }, 6000);
+    pendingDeletes.current.set(id, { card, index, timer });
+    flash("Card deleted", () => {
+      const p = pendingDeletes.current.get(id);
+      if (!p) return;
+      clearTimeout(p.timer);
+      pendingDeletes.current.delete(id);
+      setCards((cs) => {
+        const next = [...cs];
+        next.splice(Math.min(p.index, next.length), 0, p.card);
+        return next;
+      });
+      setNotice(null);
+    });
   };
+  // If the page is closed during the undo window, send the deletes anyway.
+  useEffect(() => {
+    const pending = pendingDeletes.current;
+    const flush = () => {
+      for (const [id, p] of pending) {
+        clearTimeout(p.timer);
+        sendDelete(id, true);
+      }
+      pending.clear();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [sendDelete]);
   const onRegenerate = async (id: string) => {
     const updated = await api(id, "POST", undefined, "/regenerate");
     if (updated) setCards((cs) => cs.map((c) => (c.id === id ? updated : c)));
@@ -232,7 +274,16 @@ export function DeckView({ deck }: { deck: Deck }) {
       {visible.length === 0 && <p className="mt-10 text-center text-muted">No cards here.</p>}
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-4">
-        {notice && <p className="rounded-lg bg-text px-4 py-2 text-sm text-bg shadow-lg">{notice}</p>}
+        {notice && (
+          <div className="toast pointer-events-auto flex items-center gap-4 rounded-xl bg-text px-4 py-2.5 text-sm text-bg shadow-lg">
+            <span>{notice.msg}</span>
+            {notice.undo && (
+              <button type="button" onClick={notice.undo} className="rounded-md px-2 py-0.5 font-semibold text-highlight hover:bg-white/10">
+                Undo
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

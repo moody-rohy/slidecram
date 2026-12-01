@@ -121,7 +121,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
             type="button"
             disabled={busy !== null}
             onClick={() => {
-              if (confirm("Delete this card?")) run("delete", () => onDelete(card.id));
+              run("delete", () => onDelete(card.id));
             }}
             className="ml-auto rounded-md px-2 py-1 text-danger hover:bg-danger/10 disabled:opacity-50"
             aria-label={`Delete card: ${card.front}`}
