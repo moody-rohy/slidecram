@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
@@ -11,6 +12,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   const [topic, setTopic] = useState<string>("all");
   const [token, setToken] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   // Pick up the edit token from localStorage, or from a private "#edit=" link.
   useEffect(() => {
@@ -86,6 +88,7 @@ export function DeckView({ deck }: { deck: Deck }) {
     flash("Card regenerated");
   };
 
+  const studyHref = (mode: string) => `/deck/${deck.isExample ? "example" : deck.id}/study${mode === "cards" ? "" : `?mode=${mode}`}`;
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/deck/${deck.id}` : "";
   const expires = deck.expiresAt ? new Date(deck.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
 
@@ -120,7 +123,29 @@ export function DeckView({ deck }: { deck: Deck }) {
         </div>
       </div>
 
-      <section aria-labelledby="export-h" className="mt-6 rounded-xl border border-border bg-surface p-4">
+      <section aria-labelledby="study-h" className="mt-6 rounded-xl border border-accent/40 bg-accent-soft p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="study-h" className="font-semibold">
+              Study these cards
+            </h2>
+            <p className="text-sm text-muted">Flip cards, drill the ones you miss, or quiz yourself, right here in the browser.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={studyHref("cards")} className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
+              Study cards
+            </Link>
+            <Link href={studyHref("memorize")} className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+              Memorize
+            </Link>
+            <Link href={studyHref("test")} className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+              Test
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="export-h" className="mt-4 rounded-xl border border-border bg-surface p-4">
         <h2 id="export-h" className="text-sm font-semibold">
           Export {topic === "all" ? "all cards" : `“${topic}” (${visible.length} cards)`}
         </h2>
@@ -130,15 +155,15 @@ export function DeckView({ deck }: { deck: Deck }) {
               {EXPORTS[f].label}
             </button>
           ))}
-          <button type="button" onClick={() => copy(EXPORTS.cram.build(visible), "Cram import text copied")} disabled={visible.length === 0} className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50">
-            Copy Cram text
+          <button type="button" onClick={() => copy(EXPORTS.cram.build(visible), "Import text copied")} disabled={visible.length === 0} className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50">
+            Copy import text
           </button>
         </div>
         <details className="mt-3 text-sm text-muted">
           <summary className="cursor-pointer select-none hover:text-text">How to import</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>
-              <strong className="text-text">Cram.com:</strong> Create a set → Import → paste the text. Set &ldquo;between term and definition&rdquo; to <code>[</code> (custom) and &ldquo;between cards&rdquo; to <code>|</code> (custom).
+              <strong className="text-text">Quizlet / text:</strong> cards as <code>term[definition|term[definition</code>. In Quizlet: Create → Import, set &ldquo;between term and definition&rdquo; to custom <code>[</code> and &ldquo;between cards&rdquo; to custom <code>|</code>. (This was Cram.com&rsquo;s format; Cram closed on 9 Nov 2026.)
             </li>
             <li>
               <strong className="text-text">Anki:</strong> File → Import → pick the .txt. Separator and HTML are detected automatically; topics become tags.
@@ -150,8 +175,9 @@ export function DeckView({ deck }: { deck: Deck }) {
         </details>
       </section>
 
-      {topics.length > 1 && (
-        <div className="mt-6" role="group" aria-label="Filter by topic">
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
+      {topics.length > 1 ? (
+        <div role="group" aria-label="Filter by topic">
           <div className="flex flex-wrap gap-2">
             <TopicChip active={topic === "all"} onClick={() => setTopic("all")} label="All" count={cards.length} />
             {topics.map(([t, n]) => (
@@ -159,13 +185,46 @@ export function DeckView({ deck }: { deck: Deck }) {
             ))}
           </div>
         </div>
+      ) : (
+        <span />
       )}
+        <div role="group" aria-label="Layout" className="flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-sm">
+          {(["grid", "list"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-md px-3 py-1 ${view === v ? "bg-surface-2 font-medium" : "text-muted hover:text-text"}`}>
+              {v === "grid" ? "Cards" : "List"}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {visible.map((c) => (
-          <CardItem key={c.id} card={c} canEdit={canEdit} onSave={onSave} onDelete={onDelete} onRegenerate={onRegenerate} />
-        ))}
-      </ul>
+      {view === "grid" ? (
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          {visible.map((c) => (
+            <CardItem key={c.id} card={c} canEdit={canEdit} onSave={onSave} onDelete={onDelete} onRegenerate={onRegenerate} />
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th scope="col" className="w-[34%] px-4 py-2 font-medium">Term</th>
+                <th scope="col" className="px-4 py-2 font-medium">Definition</th>
+                <th scope="col" className="w-20 px-4 py-2 text-right font-medium">Slide</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visible.map((c) => (
+                <tr key={c.id} className="align-top">
+                  <th scope="row" className="px-4 py-3 font-semibold">{c.front}</th>
+                  <td className="whitespace-pre-line px-4 py-3 leading-relaxed">{c.back}</td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-muted">{c.sourcePage}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {visible.length === 0 && <p className="mt-10 text-center text-muted">No cards here.</p>}
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-4">
