@@ -25,7 +25,7 @@ export const embeddingModel = () => process.env.GEMINI_EMBEDDING_MODEL?.trim() |
 
 let client: GoogleGenAI | null = null;
 function ai(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.replace(/\s+/g, "");
   if (!apiKey) throw new AiError("config", "GEMINI_API_KEY is not set on the server.");
   client ??= new GoogleGenAI({ apiKey });
   return client;

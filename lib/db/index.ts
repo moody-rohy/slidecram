@@ -11,8 +11,9 @@ import type { Card, CardKind, Chunk, Deck } from "@/lib/types";
 
 let client: SupabaseClient | null = null;
 export function db(): SupabaseClient {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Strip whitespace: keys pasted into dashboards often pick up stray line breaks.
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.replace(/\s+/g, "");
   if (!url || !key) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set on the server.");
   client ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   return client;

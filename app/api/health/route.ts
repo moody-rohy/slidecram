@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/health: checks configuration and database reachability (no secrets returned). */
 export async function GET() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").replace(/\s+/g, "");
   const env = {
     gemini: Boolean(process.env.GEMINI_API_KEY),
     supabaseUrl: Boolean(process.env.SUPABASE_URL),
@@ -15,9 +15,10 @@ export async function GET() {
   let database = "ok";
   try {
     const { error } = await db().from("decks").select("id", { head: true, count: "exact" }).limit(1);
-    if (error) database = `${error.code ?? ""} ${error.message}`.trim();
-  } catch (err) {
-    database = err instanceof Error ? err.message : "error";
+    // Only report the error code, never the message: messages can echo request headers (i.e. keys).
+    if (error) database = `error ${error.code ?? "unknown"}`;
+  } catch {
+    database = "error (see server logs)";
   }
   return NextResponse.json({ env, database }, { headers: { "Cache-Control": "no-store" } });
 }
