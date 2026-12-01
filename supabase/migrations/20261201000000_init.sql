@@ -109,6 +109,12 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------- security
+-- Newer Supabase projects don't auto-grant table access to API roles, so the
+-- server role is granted explicitly; anon/authenticated get nothing.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.decks, public.cards, public.chunks, public.rate_limits to service_role;
+revoke all on public.decks, public.cards, public.chunks, public.rate_limits from anon, authenticated;
+
 alter table public.decks       enable row level security;
 alter table public.cards       enable row level security;
 alter table public.chunks      enable row level security;
