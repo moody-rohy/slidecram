@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SwipeCard, type SwipeHandle } from "./SwipeCard";
 import { answerMemorize, buildTest, memorizeScore, shuffle, startMemorize, type MemorizeState, type StudyCard, type TestQuestion } from "@/lib/study";
 
 type Mode = "cards" | "memorize" | "test";
@@ -152,7 +153,7 @@ function Face({ side, text, card, big, back }: { side: string; text: string; car
       <div className="flex flex-1 items-center justify-center py-6 text-center">
         <p className={big ? "font-display text-2xl font-semibold leading-snug sm:text-3xl" : "max-w-prose whitespace-pre-line text-lg leading-relaxed sm:text-xl"}>{text}</p>
       </div>
-      <p className="text-center text-xs text-muted">Click or press Space to flip</p>
+      <p className="text-center text-xs text-muted">Tap to flip</p>
     </div>
   );
 }
@@ -192,38 +193,46 @@ const Kbd = ({ children }: { children: React.ReactNode }) => <kbd className="rou
 function CardsMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; backFirst: boolean; onRestart: () => void }) {
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const go = (d: number) => {
+  const swipe = useRef<SwipeHandle>(null);
+  // Swiping left reveals the next card, like paging through a stack.
+  const canSwipe = (dir: "left" | "right") => (dir === "left" ? i < cards.length - 1 : i > 0);
+  const onSwipe = (dir: "left" | "right") => {
     setFlipped(false);
-    setI((x) => Math.min(cards.length - 1, Math.max(0, x + d)));
+    setI((x) => Math.min(cards.length - 1, Math.max(0, x + (dir === "left" ? 1 : -1))));
   };
   useKeys((e) => {
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
       setFlipped((f) => !f);
-    } else if (e.key === "ArrowRight") go(1);
-    else if (e.key === "ArrowLeft") go(-1);
+    } else if (e.key === "ArrowRight") swipe.current?.fling("left");
+    else if (e.key === "ArrowLeft") swipe.current?.fling("right");
   });
   const card = cards[i];
   return (
     <div>
       <Progress value={i + 1} total={cards.length} label={`Card ${i + 1} of ${cards.length}`} />
-      <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => go(-1)} disabled={i === 0} className="rounded-lg border border-border bg-surface px-4 py-2 hover:bg-surface-2 disabled:opacity-40">
-          ← Previous
+      <SwipeCard handleRef={swipe} tone="nav" canSwipe={canSwipe} onSwipe={onSwipe} leftLabel="Next" rightLabel="Back">
+        <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
+      </SwipeCard>
+      <div className="mt-5 flex items-center justify-between gap-2">
+        <button type="button" onClick={() => swipe.current?.fling("right")} disabled={i === 0} className="rounded-xl border border-border bg-surface px-4 py-2.5 hover:bg-surface-2 disabled:opacity-40">
+          Previous
         </button>
         {i === cards.length - 1 ? (
-          <button type="button" onClick={onRestart} className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
+          <button type="button" onClick={onRestart} className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
             Start over
           </button>
         ) : (
-          <button type="button" onClick={() => go(1)} className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
-            Next →
+          <button type="button" onClick={() => swipe.current?.fling("left")} className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
+            Next card
           </button>
         )}
       </div>
-      <p className="mt-4 hidden text-center text-xs text-muted sm:block">
-        <Kbd>Space</Kbd> flip · <Kbd>←</Kbd> <Kbd>→</Kbd> previous / next
+      <p className="mt-4 text-center text-xs text-muted">
+        <span className="sm:hidden">Tap to flip, swipe left for the next card</span>
+        <span className="hidden sm:inline">
+          <Kbd>Space</Kbd> flip, <Kbd>←</Kbd> <Kbd>→</Kbd> previous and next, or drag the card
+        </span>
       </p>
     </div>
   );
@@ -234,9 +243,14 @@ function MemorizeMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; bac
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const [state, setState] = useState<MemorizeState>(() => startMemorize(cards.map((c) => c.id)));
   const [flipped, setFlipped] = useState(false);
-  const answer = (knew: boolean) => {
-    if (!flipped) return setFlipped(true); // reveal before grading
-    setState((s) => answerMemorize(s, knew));
+  const swipe = useRef<SwipeHandle>(null);
+  // Right = knew it, left = didn't. Grading only unlocks once the answer is showing.
+  const grade = (knew: boolean) => {
+    if (!flipped) return setFlipped(true);
+    swipe.current?.fling(knew ? "right" : "left");
+  };
+  const onSwipe = (dir: "left" | "right") => {
+    setState((s) => answerMemorize(s, dir === "right"));
     setFlipped(false);
   };
   useKeys((e) => {
@@ -244,8 +258,8 @@ function MemorizeMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; bac
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       setFlipped((f) => !f);
-    } else if (e.key === "1" || e.key === "ArrowLeft") answer(false);
-    else if (e.key === "2" || e.key === "ArrowRight") answer(true);
+    } else if (e.key === "1" || e.key === "ArrowLeft") grade(false);
+    else if (e.key === "2" || e.key === "ArrowRight") grade(true);
   });
 
   if (state.done) {
@@ -272,23 +286,28 @@ function MemorizeMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; bac
         total={cards.length}
         label={state.round === 1 ? `Round 1 · ${state.queue.length} left` : `Round ${state.round} · reviewing ${state.queue.length} missed card${state.queue.length === 1 ? "" : "s"}`}
       />
-      <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
+      <SwipeCard handleRef={swipe} tone="grade" canSwipe={() => flipped} onSwipe={onSwipe} leftLabel="Didn't know" rightLabel="Knew it" blockedHint="Flip it first, then swipe">
+        <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
+      </SwipeCard>
       {flipped ? (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => answer(false)} className="rounded-xl border-2 border-danger/50 bg-surface px-4 py-3 font-medium text-danger hover:bg-danger/10">
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => grade(false)} className="rounded-xl border-2 border-danger/50 bg-surface px-4 py-3 font-medium text-danger hover:bg-danger/10">
             ✗ Didn&rsquo;t know
           </button>
-          <button type="button" onClick={() => answer(true)} className="rounded-xl border-2 border-[var(--ok)] bg-surface px-4 py-3 font-medium text-[var(--ok)] hover:bg-[color-mix(in_srgb,var(--ok)_12%,transparent)]">
+          <button type="button" onClick={() => grade(true)} className="rounded-xl border-2 border-[var(--ok)] bg-surface px-4 py-3 font-medium text-[var(--ok)] hover:bg-[color-mix(in_srgb,var(--ok)_12%,transparent)]">
             ✓ Knew it
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => setFlipped(true)} className="mt-4 w-full rounded-xl bg-accent px-4 py-3 font-medium text-accent-ink hover:opacity-90">
+        <button type="button" onClick={() => setFlipped(true)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 font-medium text-accent-ink hover:opacity-90">
           Show answer
         </button>
       )}
-      <p className="mt-4 hidden text-center text-xs text-muted sm:block">
-        <Kbd>Space</Kbd> flip · <Kbd>1</Kbd> didn&rsquo;t know · <Kbd>2</Kbd> knew it
+      <p className="mt-4 text-center text-xs text-muted">
+        <span className="sm:hidden">Tap to flip, then swipe right if you knew it, left if you didn&rsquo;t</span>
+        <span className="hidden sm:inline">
+          <Kbd>Space</Kbd> flip, then <Kbd>→</Kbd> knew it or <Kbd>←</Kbd> didn&rsquo;t, or drag the card
+        </span>
       </p>
     </div>
   );
