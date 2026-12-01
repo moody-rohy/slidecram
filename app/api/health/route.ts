@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { probeModels } from "@/lib/ai/gemini";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/health: checks configuration and database reachability (no secrets returned). */
-export async function GET() {
+export async function GET(req: Request) {
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").replace(/\s+/g, "");
   const env = {
     gemini: Boolean(process.env.GEMINI_API_KEY),
@@ -20,5 +21,6 @@ export async function GET() {
   } catch {
     database = "error (see server logs)";
   }
-  return NextResponse.json({ env, database }, { headers: { "Cache-Control": "no-store" } });
+  const models = new URL(req.url).searchParams.has("ai") ? await probeModels().catch(() => ({ error: "probe failed" })) : undefined;
+  return NextResponse.json({ env, database, models }, { headers: { "Cache-Control": "no-store" } });
 }

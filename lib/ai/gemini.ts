@@ -121,6 +121,7 @@ export async function generateJson(opts: {
     } catch (err) {
       lastErr = err;
       const status = statusOf(err);
+      console.warn(`gemini ${model} failed`, status ?? "", String((err as Error)?.message ?? "").slice(0, 300));
       // Fall through to the next model when this one is unavailable to us.
       if (status === 404 || status === 400 || status === 429 || err instanceof AiError) continue;
       throw toAiError(err);
@@ -154,6 +155,26 @@ export async function embed(texts: string[], taskType: "RETRIEVAL_DOCUMENT" | "R
     }
   } catch (err) {
     throw toAiError(err);
+  }
+  return out;
+}
+
+/** Diagnostics: try a tiny structured call on each configured model; returns status per model. */
+export async function probeModels(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const model of generationModels()) {
+    try {
+      const res = await ai().models.generateContent({
+        model,
+        contents: "Return {\"ok\": true}",
+        config: { responseMimeType: "application/json", responseJsonSchema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] } },
+      });
+      out[model] = res.text ? "ok" : "empty";
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? "");
+      const reason = msg.match(/"status":\s*"([A-Z_]+)"/)?.[1] ?? "";
+      out[model] = `error ${statusOf(err) ?? ""} ${reason}`.trim();
+    }
   }
   return out;
 }
