@@ -160,3 +160,20 @@ export async function refundRateLimit(ipHash: string) {
 export async function deleteExpired() {
   await db().rpc("delete_expired");
 }
+
+// ---------------------------------------------------------------- merging decks
+/** Raw chunk rows (embedding kept in pgvector's text form so it can be copied as-is). */
+export async function getChunkRows(deckId: string): Promise<{ page: number; content: string; embedding: string }[]> {
+  const { data, error } = await db().from("chunks").select("page,content,embedding").eq("deck_id", deckId).order("id");
+  if (error) throw error;
+  return data as { page: number; content: string; embedding: string }[];
+}
+
+export async function insertChunkRows(deckId: string, rows: { page: number; content: string; embedding: string }[]) {
+  for (let i = 0; i < rows.length; i += 200) {
+    const { error } = await db()
+      .from("chunks")
+      .insert(rows.slice(i, i + 200).map((r) => ({ ...r, deck_id: deckId })));
+    if (error) throw error;
+  }
+}
