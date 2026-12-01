@@ -27,6 +27,10 @@
  *    {{clozeRule}}. Cloze cards test recall in context, which is closer to
  *    how short-answer exam questions are phrased. The blank is a fixed token
  *    ("____") so the UI and exporters can rely on it.
+ * 7. Live testing showed Flash-Lite ignored a prose-only cloze instruction,
+ *    so when it's on, the response schema gets a REQUIRED per-concept
+ *    "cloze" field (responseJsonSchemaCloze). Structure beats persuasion:
+ *    a required field is filled far more reliably than an instruction.
  */
 
 export const version = "cards.v2";
@@ -90,7 +94,30 @@ export const responseJsonSchema = {
   required: ["results"],
 } as const;
 
-export const clozeOn = `- Fill-in-the-blank is ON: for definition and formula concepts, make one of the cards a cloze card (kind "cloze"):
-  front = one clear sentence from the excerpts' meaning with the key term replaced by "____" (exactly four underscores),
-  back = only the missing term or value.`;
+export const clozeOn = `- Fill-in-the-blank is ON: for every concept also fill the "cloze" field:
+  front = one clear sentence that states a key fact from the excerpts, with the key term or value replaced by "____" (exactly four underscores),
+  back = only the missing term or value (a few words).
+  Set "cloze" to null only if the concept's "cards" is null.`;
 export const clozeOff = "- Do not write fill-in-the-blank cards.";
+
+/** Same as responseJsonSchema plus a required per-concept cloze card. */
+export const responseJsonSchemaCloze = {
+  ...responseJsonSchema,
+  properties: {
+    results: {
+      type: "array",
+      items: {
+        ...responseJsonSchema.properties.results.items,
+        properties: {
+          ...responseJsonSchema.properties.results.items.properties,
+          cloze: {
+            type: ["object", "null"],
+            properties: { front: { type: "string" }, back: { type: "string" }, source_slide: { type: "integer" } },
+            required: ["front", "back", "source_slide"],
+          },
+        },
+        required: ["concept_id", "cards", "cloze"],
+      },
+    },
+  },
+} as const;

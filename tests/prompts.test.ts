@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { prompts, promptVersions, render } from "@/lib/prompts";
-import { CardsResponse, GeneratedCardSchema, parseEach } from "@/lib/ai/schemas";
+import { CardsResponse, ClozeSchema, GeneratedCardSchema, parseEach } from "@/lib/ai/schemas";
 
 describe("prompt templates", () => {
   it("fill placeholders and fail loudly on missing ones", () => {
@@ -32,6 +32,11 @@ describe("LLM output validation", () => {
     });
     expect(parsed.results[0].cards).toBeNull();
     expect(parseEach(GeneratedCardSchema, parsed.results[1].cards!)).toHaveLength(1);
+  });
+
+  it("accepts cloze cards only when they contain the blank", () => {
+    expect(ClozeSchema.safeParse({ front: "A ____ is a LIFO collection.", back: "stack", source_slide: 8 }).success).toBe(true);
+    expect(ClozeSchema.safeParse({ front: "A stack is a LIFO collection.", back: "stack", source_slide: 8 }).success).toBe(false);
   });
 
   it("falls back to 'definition' for an unknown card kind", () => {

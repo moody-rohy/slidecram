@@ -4,7 +4,7 @@ import { filterPages } from "@/lib/pdf/filter";
 import { buildOutline, chunkPages } from "@/lib/pdf/chunk";
 import { prompts, render } from "@/lib/prompts";
 import { AiError, embed, generateJson } from "./gemini";
-import { CardsResponse, ConceptSchema, ConceptsResponse, GeneratedCardSchema, parseEach } from "./schemas";
+import { CardsResponse, ClozeSchema, ConceptSchema, ConceptsResponse, GeneratedCardSchema, parseEach } from "./schemas";
 import { capAndSort, dedupeByEmbedding, dropExactDuplicates, MAX_CARDS } from "./dedupe";
 
 /**
@@ -101,7 +101,7 @@ async function writeCardsForBatch(title: string, batch: { concept: Concept; exce
   const { data } = await generateJson({
     system: render(prompts.cards.system, { clozeRule: cloze ? prompts.cards.clozeOn : prompts.cards.clozeOff }),
     user: render(prompts.cards.user, { title, blocks }),
-    schema: prompts.cards.responseJsonSchema,
+    schema: cloze ? prompts.cards.responseJsonSchemaCloze : prompts.cards.responseJsonSchema,
     temperature: 0.4,
   });
   const parsed = CardsResponse.safeParse(data);
@@ -124,6 +124,12 @@ async function writeCardsForBatch(title: string, batch: { concept: Concept; exce
         sourcePage: c.source_slide,
         importance: entry.concept.importance,
       });
+    }
+    if (cloze && result.cloze) {
+      const c = ClozeSchema.safeParse(result.cloze);
+      if (c.success && allowed.has(c.data.source_slide)) {
+        cards.push({ front: c.data.front, back: c.data.back, kind: "cloze", topic: entry.concept.topic, sourcePage: c.data.source_slide, importance: entry.concept.importance });
+      }
     }
   }
   return cards;

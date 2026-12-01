@@ -32,8 +32,16 @@ export const CardsResponse = z.object({
     z.object({
       concept_id: z.coerce.number().int(),
       cards: z.array(z.unknown()).nullable(),
+      cloze: z.unknown().optional(),
     }),
   ),
+});
+
+/** A fill-in-the-blank card: the front must contain the "____" blank. */
+export const ClozeSchema = z.object({
+  front: z.string().trim().min(8).max(240).refine((s) => s.includes("____"), "missing blank"),
+  back: z.string().trim().min(1).max(80),
+  source_slide: z.coerce.number().int().positive(),
 });
 
 export const RegenerateResponse = z.object({ card: z.unknown().nullable() });
