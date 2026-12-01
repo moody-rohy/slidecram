@@ -22,8 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         description: `${deck.cards.length} flashcards from ${deck.pageCount} lecture slides. Study free with flip cards, memorize mode and quizzes.`,
         openGraph: { title: `${deck.title} · ${deck.cards.length} flashcards`, description: "Made with SlideCram. Study free in your browser." },
         robots: id === "example" ? undefined : { index: false },
+        alternates: id === "example" ? { canonical: "/deck/example" } : undefined,
       }
-    : { title: "Deck not found" };
+    : { title: "Deck not found", robots: { index: false } };
 }
 
 export default async function DeckPage({ params }: Props) {

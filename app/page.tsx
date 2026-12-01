@@ -4,6 +4,10 @@ import { HeroDemo } from "@/components/HeroDemo";
 import { MyDecks } from "@/components/MyDecks";
 import { HeroSides } from "@/components/HeroSides";
 import { getExampleDeck } from "@/lib/example";
+import type { Metadata } from "next";
+import { StructuredData } from "@/components/StructuredData";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   const example = getExampleDeck();
@@ -13,6 +17,7 @@ export default function Home() {
 
   return (
     <div className="overflow-x-clip">
+      <StructuredData />
       {/* ------------------------------------------------------------ hero */}
       <section className="relative mx-auto max-w-[110rem]">
         <HeroSides />

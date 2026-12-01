@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = { title: "About", alternates: { canonical: "/about" } };
 
 const STACK = [
   ["Next.js 15 (App Router) + TypeScript", "UI and API routes, streamed progress"],

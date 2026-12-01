@@ -13,7 +13,7 @@ const load = (id: string) => (id === "example" ? Promise.resolve(getExampleDeck(
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const deck = await load(id).catch(() => null);
-  return deck ? { title: `Study: ${deck.title}`, robots: id === "example" ? undefined : { index: false } } : { title: "Deck not found" };
+  return deck ? { title: `Study: ${deck.title}`, robots: { index: false } } : { title: "Deck not found", robots: { index: false } };
 }
 
 export default async function StudyPage({ params, searchParams }: Props) {
