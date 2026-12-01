@@ -3,33 +3,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f7f6f2;
+  /* Apple-style palette: grey page, white tiles, near-black text, system blue */
+  --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #f0eee8;
-  --text: #1c1b19;
-  --muted: #5d5a53;
-  --border: #e2dfd6;
-  --accent: #3b5bdb;
+  --surface-2: #e8e8ed;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --border: #d2d2d7;
+  --accent: #0071e3;
   --accent-ink: #ffffff;
-  --accent-soft: #e7ecff;
-  --highlight: #ffd43b;
-  --danger: #c92a2a;
-  --ok: #2b8a3e;
+  --accent-soft: #e8f2fd;
+  --highlight: #ffd60a;
+  --danger: #d70015;
+  --ok: #248a3d;
+  --shadow-tile: 0 2px 6px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.12);
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 0.06), 0 30px 60px -20px rgb(0 0 0 / 0.25);
 }
 
 .dark {
-  --bg: #121214;
-  --surface: #1b1b1f;
-  --surface-2: #24242a;
-  --text: #ecebe6;
-  --muted: #a3a19a;
-  --border: #33333a;
-  --accent: #8ea2ff;
-  --accent-ink: #10121a;
-  --accent-soft: #232a45;
-  --highlight: #f5c84c;
-  --danger: #ff8787;
-  --ok: #69db7c;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --text: #f5f5f7;
+  --muted: #a1a1a6;
+  --border: #38383a;
+  --accent: #0a84ff;
+  --accent-ink: #ffffff;
+  --accent-soft: #0a2a4d;
+  --highlight: #ffd60a;
+  --danger: #ff453a;
+  --ok: #30d158;
+  --shadow-tile: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -20px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -45,8 +50,10 @@
   --color-highlight: var(--highlight);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --shadow-tile: var(--shadow-tile);
+  --shadow-float: var(--shadow-float);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -71,20 +78,30 @@ body {
   /* Size-specific tracking (apple-design §15): display type tightens as it grows,
      small text opens up slightly. Utilities still override where set. */
   .font-display {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.022em;
     font-optical-sizing: auto;
   }
   h1.font-display {
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
     line-height: 1.05;
   }
-  .text-xs {
-    letter-spacing: 0.012em;
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  body {
+    font-optical-sizing: auto;
+    letter-spacing: -0.011em; /* SF/Inter body tracking at 15-17px */
+  }
+  .text-xs,
+  .text-sm {
+    letter-spacing: -0.003em;
   }
 
   /* Response: feedback lands on press, not release (apple-design §1).
      Uses the independent "scale" property so it never fights element transforms. */
-  :is(button, a.rounded-lg, a.rounded-xl, a.rounded-2xl, a.rounded-full, label[for]):not(:disabled):not(.no-press) {
+  :is(button, a.rounded-lg, a.rounded-xl, a.rounded-2xl, a.rounded-3xl, a.rounded-full, a[class*="rounded-[2rem]"], label[for]):not(:disabled):not(.no-press) {
     transition-property: scale, background-color, border-color, color, opacity;
     transition-duration: 100ms;
     transition-timing-function: ease-out;
@@ -92,7 +109,7 @@ body {
   :is(button, a.rounded-lg, a.rounded-xl, a.rounded-full, label[for]):not(:disabled):not(.no-press):active {
     scale: 0.97;
   }
-  a.rounded-2xl:active {
+  :is(a.rounded-2xl, a.rounded-3xl, a[class*="rounded-[2rem]"]):active {
     scale: 0.985; /* bigger surfaces move less */
   }
 }
@@ -110,7 +127,7 @@ body {
 
 /* Translucent header material */
 .glass {
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   transition: box-shadow 200ms ease;

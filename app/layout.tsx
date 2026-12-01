@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/bricolage-grotesque/wdth.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+import "@fontsource-variable/inter/opsz.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
@@ -17,8 +16,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#121214" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -39,7 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main id="main" className="flex-1">
           {children}
         </main>
-        <footer className="border-t border-border py-6 text-center text-sm text-muted">
+        <footer className="mx-auto w-full max-w-5xl border-t border-border px-5 py-6 text-xs text-muted">
           Built by{" "}
           <a className="underline underline-offset-2 hover:text-text" href="https://moody-rohy.github.io">
             Mohamed Dewidar
