@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
+import { rememberDeck } from "@/lib/client/myDecks";
 import { CardItem } from "./CardItem";
 
 export function DeckView({ deck }: { deck: Deck }) {
@@ -22,8 +23,11 @@ export function DeckView({ deck }: { deck: Deck }) {
       saveEditToken(deck.id, m[1]);
       history.replaceState(null, "", window.location.pathname);
     }
-    setToken(getEditToken(deck.id));
-  }, [deck.id, deck.isExample]);
+    const t = getEditToken(deck.id);
+    setToken(t);
+    // The creator's decks show up in "Your decks" on the homepage (also backfills older decks).
+    if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: deck.cards.length, createdAt: deck.createdAt, expiresAt: deck.expiresAt });
+  }, [deck.id, deck.isExample, deck.title, deck.cards.length, deck.createdAt, deck.expiresAt]);
 
   const topics = useMemo(() => {
     const counts = new Map<string, number>();

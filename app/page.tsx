@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { UploadBox } from "@/components/UploadBox";
 import { HeroDemo } from "@/components/HeroDemo";
+import { MyDecks } from "@/components/MyDecks";
 import { getExampleDeck } from "@/lib/example";
 
 export default function Home() {
@@ -27,6 +28,8 @@ export default function Home() {
         </div>
         <HeroDemo />
       </section>
+
+      <MyDecks />
 
       {/* ------------------------------------------------------------ how it works (a real sequence, so numbered) */}
       <section aria-labelledby="how" className="border-y border-border bg-surface">
@@ -157,8 +160,8 @@ export default function Home() {
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight [font-stretch:88%]">Your slides stay yours</h2>
           <p className="mt-3 leading-relaxed text-muted">
-            The PDF is read in your browser and never uploaded. Only the slide text is sent to make cards, and every deck is deleted after 30 days. No account, no
-            tracking. Free, with 5 decks a day each.
+            The PDF is read in your browser and never uploaded. Only the slide text is sent to make cards, and every deck is deleted after 30 days. No account,
+            and visits are counted anonymously without cookies. Free, with 5 decks a day each.
           </p>
         </div>
       </section>

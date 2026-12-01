@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ProgressEvent } from "@/lib/types";
 import { MAX_BYTES, PdfError, PDF_ERRORS, extractPages } from "@/lib/pdf/extract";
 import { saveEditToken } from "@/lib/client/editTokens";
+import { rememberDeck } from "@/lib/client/myDecks";
 
 type Status =
   | { kind: "idle" }
@@ -66,6 +67,13 @@ export function UploadBox() {
             throw new Error(event.message);
           } else if (event.type === "done") {
             saveEditToken(event.deckId, event.editToken);
+            rememberDeck({
+              id: event.deckId,
+              title,
+              cardCount: event.cardCount,
+              createdAt: new Date().toISOString(),
+              expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+            });
             setStatus({ kind: "working", message: `Done! ${event.cardCount} cards. Opening your deck…` });
             router.push(`/deck/${event.deckId}`);
             return;
