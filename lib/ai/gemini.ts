@@ -100,6 +100,7 @@ export async function generateJson(opts: {
   let lastErr: unknown;
   for (const model of generationModels()) {
     try {
+      // Only one retry per model: falling back to another model is faster than waiting.
       const res = await withRetry(() =>
         ai().models.generateContent({
           model,
@@ -111,6 +112,7 @@ export async function generateJson(opts: {
             temperature: opts.temperature ?? 0.3,
           },
         }),
+        2,
       );
       const raw = res.text ?? "";
       try {
@@ -122,9 +124,10 @@ export async function generateJson(opts: {
       lastErr = err;
       const status = statusOf(err);
       console.warn(`gemini ${model} failed`, status ?? "", String((err as Error)?.message ?? "").slice(0, 300));
-      // Fall through to the next model when this one is unavailable to us.
-      if (status === 404 || status === 400 || status === 429 || err instanceof AiError) continue;
-      throw toAiError(err);
+      // A bad key won't work on any model; everything else (404 retired model,
+      // 429 quota, 5xx overloaded, malformed output) falls through to the next one.
+      if (status === 401 || status === 403) throw toAiError(err);
+      continue;
     }
   }
   throw toAiError(lastErr);
