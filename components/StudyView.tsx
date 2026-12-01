@@ -61,7 +61,7 @@ export function StudyView({ deckId, title, cards: allCards, initialMode = "cards
         </div>
       </div>
 
-      <div role="tablist" aria-label="Study mode" className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface p-1">
+      <div role="tablist" aria-label="Study mode" className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-surface-2 p-1">
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -72,7 +72,7 @@ export function StudyView({ deckId, title, cards: allCards, initialMode = "cards
               setMode(m.id);
               setSeed((s) => s + 1);
             }}
-            className={`rounded-lg px-3 py-2 text-sm font-medium ${mode === m.id ? "bg-accent text-accent-ink" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+            className={`rounded-full px-3 py-2 text-sm font-medium ${mode === m.id ? "bg-surface text-text shadow-tile" : "text-muted hover:text-text"}`}
             title={m.hint}
           >
             {m.label}
@@ -83,7 +83,7 @@ export function StudyView({ deckId, title, cards: allCards, initialMode = "cards
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
           <span className="text-muted">Topic</span>
-          <select value={topic} onChange={(e) => setTopic(e.target.value)} className="rounded-md border border-border bg-surface px-2 py-1">
+          <select value={topic} onChange={(e) => setTopic(e.target.value)} className="rounded-full border border-border bg-surface px-3 py-1">
             <option value="all">All topics ({allCards.length})</option>
             {topics.map((t) => (
               <option key={t} value={t}>
@@ -143,10 +143,10 @@ function FlipCard({ card, flipped, backFirst, onFlip }: { card: StudyCard; flipp
 
 function Face({ side, text, card, big, back }: { side: string; text: string; card: StudyCard; big: boolean; back?: boolean }) {
   return (
-    <div className={`flip-face ${back ? "flip-back" : ""} flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8`}>
+    <div className={`flip-face ${back ? "flip-back" : ""} flex flex-col rounded-[2rem] border border-border/60 bg-surface p-6 shadow-float sm:p-10`}>
       <div className="flex items-center justify-between text-xs text-muted">
         <span className="font-medium uppercase tracking-wide">{side}</span>
-        <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono">
+        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-medium">
           {card.topic} · Slide {card.sourcePage}
         </span>
       </div>
@@ -215,15 +215,15 @@ function CardsMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; backFi
         <FlipCard card={card} flipped={flipped} backFirst={backFirst} onFlip={() => setFlipped((f) => !f)} />
       </SwipeCard>
       <div className="mt-5 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => swipe.current?.fling("right")} disabled={i === 0} className="rounded-xl border border-border bg-surface px-4 py-2.5 hover:bg-surface-2 disabled:opacity-40">
+        <button type="button" onClick={() => swipe.current?.fling("right")} disabled={i === 0} className="rounded-full bg-surface-2 px-4 py-2.5 hover:brightness-95 disabled:opacity-40">
           Previous
         </button>
         {i === cards.length - 1 ? (
-          <button type="button" onClick={onRestart} className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
+          <button type="button" onClick={onRestart} className="rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
             Start over
           </button>
         ) : (
-          <button type="button" onClick={() => swipe.current?.fling("left")} className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
+          <button type="button" onClick={() => swipe.current?.fling("left")} className="rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-ink hover:opacity-90">
             Next card
           </button>
         )}
@@ -291,15 +291,15 @@ function MemorizeMode({ cards, backFirst, onRestart }: { cards: StudyCard[]; bac
       </SwipeCard>
       {flipped ? (
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => grade(false)} className="rounded-xl border-2 border-danger/50 bg-surface px-4 py-3 font-medium text-danger hover:bg-danger/10">
+          <button type="button" onClick={() => grade(false)} className="rounded-full bg-danger/10 px-4 py-3 font-semibold text-danger hover:bg-danger/15">
             ✗ Didn&rsquo;t know
           </button>
-          <button type="button" onClick={() => grade(true)} className="rounded-xl border-2 border-[var(--ok)] bg-surface px-4 py-3 font-medium text-[var(--ok)] hover:bg-[color-mix(in_srgb,var(--ok)_12%,transparent)]">
+          <button type="button" onClick={() => grade(true)} className="rounded-full bg-ok/10 px-4 py-3 font-semibold text-ok hover:bg-ok/15">
             ✓ Knew it
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => setFlipped(true)} className="mt-5 w-full rounded-xl bg-accent px-4 py-3 font-medium text-accent-ink hover:opacity-90">
+        <button type="button" onClick={() => setFlipped(true)} className="mt-5 w-full rounded-full bg-accent px-4 py-3 font-semibold text-accent-ink hover:opacity-90">
           Show answer
         </button>
       )}
@@ -363,7 +363,7 @@ function TestMode({ cards, onRestart }: { cards: StudyCard[]; onRestart: () => v
   return (
     <div>
       <Progress value={qi} total={questions.length} label={`Question ${qi + 1} of ${questions.length}`} />
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
+      <div className="rounded-[2rem] bg-surface p-6 shadow-tile sm:p-10">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Which definition matches?</p>
         <h2 className="mt-2 font-display text-2xl font-semibold leading-snug">{q.prompt}</h2>
         <ol className="mt-5 grid gap-2">
@@ -375,17 +375,17 @@ function TestMode({ cards, onRestart }: { cards: StudyCard[]; onRestart: () => v
                   type="button"
                   onClick={() => choose(idx)}
                   disabled={picked !== null}
-                  className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                  className={`flex w-full items-start gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-colors ${
                     state === "right"
                       ? "border-[var(--ok)] bg-[color-mix(in_srgb,var(--ok)_12%,transparent)]"
                       : state === "wrong"
                         ? "border-danger bg-danger/10"
                         : state === "dim"
                           ? "border-border opacity-60"
-                          : "border-border hover:border-accent hover:bg-accent-soft"
+                          : "border-transparent bg-surface-2 hover:bg-accent-soft"
                   }`}
                 >
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-2 font-mono text-xs">{idx + 1}</span>
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">{idx + 1}</span>
                   <span className="leading-relaxed">{opt}</span>
                 </button>
               </li>
@@ -395,7 +395,7 @@ function TestMode({ cards, onRestart }: { cards: StudyCard[]; onRestart: () => v
         {picked !== null && (
           <div className="mt-4 flex items-center justify-between gap-3" aria-live="polite">
             <p className={picked === q.answerIndex ? "font-medium text-[var(--ok)]" : "font-medium text-danger"}>{picked === q.answerIndex ? "Correct!" : "Not quite. The right answer is highlighted."}</p>
-            <button type="button" onClick={next} className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90" autoFocus>
+            <button type="button" onClick={next} className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90" autoFocus>
               {qi === questions.length - 1 ? "See results" : "Next →"}
             </button>
           </div>
@@ -425,11 +425,11 @@ function Results({
   onRestart: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-6 text-center sm:p-8" aria-live="polite">
+    <div className="rounded-[2rem] bg-surface p-8 text-center shadow-tile sm:p-10" aria-live="polite">
       <p className="font-display text-5xl font-semibold text-accent">{score}%</p>
       <h2 className="mt-3 text-xl font-semibold">{headline}</h2>
       <p className="mt-1 text-muted">{detail}</p>
-      <button type="button" onClick={onRestart} className="mt-5 rounded-lg bg-accent px-5 py-2.5 font-medium text-accent-ink hover:opacity-90">
+      <button type="button" onClick={onRestart} className="mt-5 rounded-full bg-accent px-5 py-2.5 font-medium text-accent-ink hover:opacity-90">
         Study again
       </button>
       {review.length > 0 && (

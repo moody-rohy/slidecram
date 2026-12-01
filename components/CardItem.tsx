@@ -44,12 +44,12 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
   const fieldId = `card-${card.id}`;
 
   return (
-    <li className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-[0_1px_0_var(--border)]">
+    <li className="flex flex-col rounded-3xl bg-surface p-5 shadow-tile">
       <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted">
         <span className="truncate">
           {card.topic} · {KIND_LABEL[card.kind] ?? card.kind}
         </span>
-        <span className="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 font-mono" title="Slide this card is based on">
+        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent" title="Slide this card is based on">
           Slide {card.sourcePage}
         </span>
       </div>
@@ -65,13 +65,13 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
           <label htmlFor={`${fieldId}-front`} className="text-xs font-medium text-muted">
             Front
           </label>
-          <input id={`${fieldId}-front`} value={front} maxLength={200} required onChange={(e) => setFront(e.target.value)} className="rounded-md border border-border bg-bg px-3 py-2" />
+          <input id={`${fieldId}-front`} value={front} maxLength={200} required onChange={(e) => setFront(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2" />
           <label htmlFor={`${fieldId}-back`} className="text-xs font-medium text-muted">
             Back
           </label>
-          <textarea id={`${fieldId}-back`} value={back} maxLength={600} required rows={4} onChange={(e) => setBack(e.target.value)} className="rounded-md border border-border bg-bg px-3 py-2" />
+          <textarea id={`${fieldId}-back`} value={back} maxLength={600} required rows={4} onChange={(e) => setBack(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2" />
           <div className="mt-1 flex gap-2">
-            <button type="submit" disabled={busy !== null} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink disabled:opacity-50">
+            <button type="submit" disabled={busy !== null} className="rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink disabled:opacity-50">
               {busy === "save" ? "Saving…" : "Save"}
             </button>
             <button
@@ -81,7 +81,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
                 setFront(card.front);
                 setBack(card.back);
               }}
-              className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
+              className="rounded-full bg-surface-2 px-3 py-1.5 text-sm hover:bg-surface-2"
             >
               Cancel
             </button>
@@ -89,7 +89,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
         </form>
       ) : (
         <>
-          <h3 className="font-display text-lg font-semibold leading-snug">{card.front}</h3>
+          <h3 className="font-display text-xl font-semibold leading-snug">{card.front}</h3>
           <p className="mt-2 whitespace-pre-line leading-relaxed text-text/90">{card.back}</p>
         </>
       )}
@@ -103,7 +103,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
               setBack(card.back);
               setEditing(true);
             }}
-            className="rounded-md px-2 py-1 text-muted hover:bg-surface-2 hover:text-text"
+            className="rounded-full px-3 py-1 text-muted hover:bg-surface-2 hover:text-text"
             aria-label={`Edit card: ${card.front}`}
           >
             Edit
@@ -112,7 +112,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
             type="button"
             disabled={busy !== null}
             onClick={() => run("regen", () => onRegenerate(card.id))}
-            className="rounded-md px-2 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50"
+            className="rounded-full px-3 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50"
             aria-label={`Regenerate card: ${card.front}`}
           >
             {busy === "regen" ? "Regenerating…" : "Regenerate"}
@@ -123,7 +123,7 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
             onClick={() => {
               run("delete", () => onDelete(card.id));
             }}
-            className="ml-auto rounded-md px-2 py-1 text-danger hover:bg-danger/10 disabled:opacity-50"
+            className="ml-auto rounded-full px-3 py-1 text-danger hover:bg-danger/10 disabled:opacity-50"
             aria-label={`Delete card: ${card.front}`}
           >
             {busy === "delete" ? "Deleting…" : "Delete"}

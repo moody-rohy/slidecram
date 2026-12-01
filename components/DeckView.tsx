@@ -152,7 +152,7 @@ export function DeckView({ deck }: { deck: Deck }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {!deck.isExample && (
-            <button type="button" onClick={() => copy(shareUrl, "Share link copied (view only)")} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2">
+            <button type="button" onClick={() => copy(shareUrl, "Share link copied (view only)")} className="rounded-full bg-surface-2 px-3 py-2 text-sm hover:bg-surface-2">
               Copy share link
             </button>
           )}
@@ -160,7 +160,7 @@ export function DeckView({ deck }: { deck: Deck }) {
             <button
               type="button"
               onClick={() => copy(`${shareUrl}#edit=${token}`, "Private edit link copied. Keep it to yourself")}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2"
+              className="rounded-full bg-surface-2 px-3 py-2 text-sm hover:bg-surface-2"
               title="Open this on another device to keep editing"
             >
               Copy edit link
@@ -169,7 +169,7 @@ export function DeckView({ deck }: { deck: Deck }) {
         </div>
       </div>
 
-      <section aria-labelledby="study-h" className="mt-6 rounded-xl border border-accent/40 bg-accent-soft p-4 sm:p-5">
+      <section aria-labelledby="study-h" className="mt-6 rounded-3xl bg-surface p-5 shadow-tile sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id="study-h" className="font-semibold">
@@ -178,30 +178,30 @@ export function DeckView({ deck }: { deck: Deck }) {
             <p className="text-sm text-muted">Flip cards, drill the ones you miss, or quiz yourself, right here in the browser.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={studyHref("cards")} className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
+            <Link href={studyHref("cards")} className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
               Study cards
             </Link>
-            <Link href={studyHref("memorize")} className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+            <Link href={studyHref("memorize")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
               Memorize
             </Link>
-            <Link href={studyHref("test")} className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+            <Link href={studyHref("test")} className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
               Test
             </Link>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="export-h" className="mt-4 rounded-xl border border-border bg-surface p-4">
+      <section aria-labelledby="export-h" className="mt-4 rounded-3xl bg-surface p-5 shadow-tile sm:p-6">
         <h2 id="export-h" className="text-sm font-semibold">
           Export {topic === "all" ? "all cards" : `“${topic}” (${visible.length} cards)`}
         </h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {(Object.keys(EXPORTS) as ExportFormat[]).map((f) => (
-            <button key={f} type="button" onClick={() => download(f)} disabled={visible.length === 0} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90 disabled:opacity-50">
+            <button key={f} type="button" onClick={() => download(f)} disabled={visible.length === 0} className="rounded-full bg-surface-2 px-4 py-2 text-sm font-medium hover:brightness-95 disabled:opacity-50">
               {EXPORTS[f].label}
             </button>
           ))}
-          <button type="button" onClick={() => copy(EXPORTS.cram.build(visible), "Import text copied")} disabled={visible.length === 0} className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50">
+          <button type="button" onClick={() => copy(EXPORTS.cram.build(visible), "Import text copied")} disabled={visible.length === 0} className="rounded-full bg-surface-2 px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50">
             Copy import text
           </button>
         </div>
@@ -234,9 +234,9 @@ export function DeckView({ deck }: { deck: Deck }) {
       ) : (
         <span />
       )}
-        <div role="group" aria-label="Layout" className="flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-sm">
+        <div role="group" aria-label="Layout" className="flex shrink-0 rounded-full bg-surface-2 p-1 text-sm">
           {(["grid", "list"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-md px-3 py-1 ${view === v ? "bg-surface-2 font-medium" : "text-muted hover:text-text"}`}>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-full px-4 py-1 ${view === v ? "bg-surface font-medium shadow-tile" : "text-muted hover:text-text"}`}>
               {v === "grid" ? "Cards" : "List"}
             </button>
           ))}
@@ -250,7 +250,7 @@ export function DeckView({ deck }: { deck: Deck }) {
           ))}
         </ul>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="mt-6 overflow-hidden rounded-3xl bg-surface shadow-tile">
           <table className="w-full text-left text-sm">
             <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
               <tr>
@@ -275,10 +275,10 @@ export function DeckView({ deck }: { deck: Deck }) {
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-4">
         {notice && (
-          <div className="toast pointer-events-auto flex items-center gap-4 rounded-xl bg-text px-4 py-2.5 text-sm text-bg shadow-lg">
+          <div className="toast pointer-events-auto flex items-center gap-4 rounded-full bg-text px-4 py-2.5 text-sm text-bg shadow-lg">
             <span>{notice.msg}</span>
             {notice.undo && (
-              <button type="button" onClick={notice.undo} className="rounded-md px-2 py-0.5 font-semibold text-highlight hover:bg-white/10">
+              <button type="button" onClick={notice.undo} className="rounded-full px-3 py-0.5 font-semibold text-[#2997ff] hover:bg-white/10">
                 Undo
               </button>
             )}
@@ -295,7 +295,7 @@ function TopicChip({ active, onClick, label, count }: { active: boolean; onClick
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1.5 text-sm ${active ? "border-accent bg-accent text-accent-ink" : "border-border bg-surface hover:bg-surface-2"}`}
+      className={`rounded-full px-3.5 py-1.5 text-sm ${active ? "border-accent bg-accent text-accent-ink" : "border-transparent bg-surface shadow-tile hover:brightness-95"}`}
     >
       {label} <span className={active ? "opacity-80" : "text-muted"}>{count}</span>
     </button>

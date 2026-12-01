@@ -43,7 +43,7 @@ export default function About() {
 
       <section className="mt-10">
         <h2 className="font-display text-2xl font-semibold">Tech stack</h2>
-        <dl className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+        <dl className="mt-4 divide-y divide-border overflow-hidden rounded-3xl bg-surface shadow-tile">
           {STACK.map(([k, v]) => (
             <div key={k} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-4">
               <dt className="font-medium">{k}</dt>
@@ -62,13 +62,13 @@ export default function About() {
       </section>
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <a href="https://moody-rohy.github.io" className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
+        <a href="https://moody-rohy.github.io" className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90">
           My portfolio
         </a>
-        <a href="https://github.com/moody-rohy" className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+        <a href="https://github.com/moody-rohy" className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
           GitHub @moody-rohy
         </a>
-        <a href="https://github.com/moody-rohy/slidecram" className="rounded-lg border border-border bg-surface px-4 py-2 font-medium hover:bg-surface-2">
+        <a href="https://github.com/moody-rohy/slidecram" className="rounded-full bg-surface-2 px-4 py-2 font-medium hover:bg-surface-2">
           Source code
         </a>
       </div>
