@@ -6,7 +6,10 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export const metadata: Metadata = {
   title: { default: "SlideCram: lecture slides to flashcards", template: "%s · SlideCram" },
   description: "Upload a PDF of lecture slides and get exam-ready flashcards, each linked to the slide it came from. Export to Cram, Anki or CSV.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
+  ),
   openGraph: { title: "SlideCram", description: "Lecture slides → exam-ready flashcards in about a minute." },
 };
 

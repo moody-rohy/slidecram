@@ -1,6 +1,6 @@
 # SlideCram
 
-**Live app: [LIVE_URL](LIVE_URL)** · [Example deck](LIVE_URL/deck/example)
+**Live app: [slidecram.vercel.app](https://slidecram.vercel.app)** · [Example deck](https://slidecram.vercel.app/deck/example)
 
 > Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Export to Cram.com, Anki or CSV.
 

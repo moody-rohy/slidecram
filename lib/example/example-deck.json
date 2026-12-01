@@ -1,1 +1,168 @@
-{ "deck": null }
+{
+  "model": "gemini-3.5-flash-lite",
+  "prompts": "concepts.v2 + cards.v1",
+  "generatedFrom": "public/sample/intro-to-data-structures.pdf via the live pipeline",
+  "deck": {
+    "id": "example",
+    "title": "Introduction to Data Structures",
+    "pageCount": 16,
+    "createdAt": "2026-12-01T02:47:07.683023+00:00",
+    "expiresAt": null,
+    "isExample": true,
+    "cards": [
+      {
+        "id": "ebf02fea-b6f8-46a2-a199-8f6301dbb703",
+        "front": "What is a data structure?",
+        "back": "A data structure is a method of organizing data in memory to allow efficient access and modification, directly affecting time complexity.",
+        "topic": "Introduction",
+        "kind": "definition",
+        "sourcePage": 4,
+        "position": 0
+      },
+      {
+        "id": "32e4df47-a74d-420a-a118-43c82e621440",
+        "front": "ADT vs Data Structure",
+        "back": "An Abstract Data Type defines WHAT operations are permitted, whereas a data structure describes HOW those operations are implemented in memory.",
+        "topic": "Introduction",
+        "kind": "comparison",
+        "sourcePage": 4,
+        "position": 1
+      },
+      {
+        "id": "eddcdf80-e2ce-439e-826b-438e9a38ab4a",
+        "front": "Array memory address formula",
+        "back": "The memory address for an array index is computed using the formula: base + index × element size.",
+        "topic": "Arrays",
+        "kind": "formula",
+        "sourcePage": 5,
+        "position": 2
+      },
+      {
+        "id": "22c284fe-891b-4f25-bd30-4657634bc996",
+        "front": "Dynamic array capacity doubling",
+        "back": "When a dynamic array is full, it automatically doubles its capacity, providing an amortised O(1) time complexity for append operations.",
+        "topic": "Arrays",
+        "kind": "definition",
+        "sourcePage": 5,
+        "position": 3
+      },
+      {
+        "id": "3f900ce8-d822-4847-a87e-e89f96823e23",
+        "front": "Singly vs Doubly Linked Lists",
+        "back": "Singly linked lists store a pointer to the next node only. Doubly linked lists store pointers to both next and previous nodes, enabling backward traversal.",
+        "topic": "Linked Lists",
+        "kind": "comparison",
+        "sourcePage": 6,
+        "position": 4
+      },
+      {
+        "id": "a0da6def-bede-4db3-8d20-11b8c8bc2024",
+        "front": "Arrays vs Linked Lists",
+        "back": "Arrays offer O(1) random access and compact storage, while linked lists offer O(1) inserts and deletes once a node is found, using extra pointer memory.",
+        "topic": "Arrays vs Linked Lists",
+        "kind": "comparison",
+        "sourcePage": 7,
+        "position": 5
+      },
+      {
+        "id": "2730a666-8bac-445f-99d4-17049dadd20b",
+        "front": "What is a stack?",
+        "back": "A Last In, First Out collection where the last item added is the first removed. Push, pop, and peek operations all run in O(1) time.",
+        "topic": "Stacks",
+        "kind": "definition",
+        "sourcePage": 8,
+        "position": 6
+      },
+      {
+        "id": "99445152-aabe-434c-8e50-823fd85dc6e6",
+        "front": "Applications of stacks",
+        "back": "1) Undo in editors 2) The function call stack 3) Checking balanced brackets 4) Depth-first search",
+        "topic": "Stacks",
+        "kind": "list",
+        "sourcePage": 8,
+        "position": 7
+      },
+      {
+        "id": "c2ffab12-3a73-4f6d-8a5d-3cc2e9ad122d",
+        "front": "What is a queue?",
+        "back": "A queue is a First In, First Out collection where items leave in the order they arrived. Enqueue adds at the rear and dequeue removes from the front.",
+        "topic": "Queues",
+        "kind": "definition",
+        "sourcePage": 9,
+        "position": 8
+      },
+      {
+        "id": "f5181c86-ff96-40a4-85f4-17b6705970b5",
+        "front": "Circular queue mechanism",
+        "back": "A circular queue reuses array space by wrapping the rear index around to the start of the array using modulo arithmetic.",
+        "topic": "Queues",
+        "kind": "process",
+        "sourcePage": 9,
+        "position": 9
+      },
+      {
+        "id": "fcb61b25-c6f2-435d-995b-9543267be4ea",
+        "front": "What is a hash table collision?",
+        "back": "A collision occurs when two different keys hash to the same array index. Chaining handles this with a linked list, while open addressing probes for the next free slot.",
+        "topic": "Hash Tables",
+        "kind": "definition",
+        "sourcePage": 10,
+        "position": 10
+      },
+      {
+        "id": "26b6a99e-64a7-4ed8-b375-25e9f8be01ba",
+        "front": "Binary Search Tree property",
+        "back": "In a binary search tree, all keys in the left subtree are smaller than the node key, and all keys in the right subtree are larger than the node key.",
+        "topic": "Trees",
+        "kind": "definition",
+        "sourcePage": 11,
+        "position": 11
+      },
+      {
+        "id": "3b0bef4f-d7ee-441f-b849-8c4cb0365a82",
+        "front": "Tree height and leaf definition",
+        "back": "A leaf is a node with no children. Tree height is the number of edges on the longest path from the root to a leaf.",
+        "topic": "Trees",
+        "kind": "definition",
+        "sourcePage": 11,
+        "position": 12
+      },
+      {
+        "id": "f516b1c8-47c3-49b7-8f04-f08ec5c83dd7",
+        "front": "In-order traversal sequence",
+        "back": "1) Left subtree 2) Root 3) Right subtree. When performed on a binary search tree, it visits keys in sorted order.",
+        "topic": "Tree Traversals",
+        "kind": "process",
+        "sourcePage": 12,
+        "position": 13
+      },
+      {
+        "id": "2dfcc87e-70de-499f-bbd7-1ca4756905ca",
+        "front": "Pre-order traversal sequence",
+        "back": "Root, Left, Right. This traversal order is used to copy a tree.",
+        "topic": "Tree Traversals",
+        "kind": "definition",
+        "sourcePage": 12,
+        "position": 14
+      },
+      {
+        "id": "f24b845f-06c4-417d-9b60-2464acc329a6",
+        "front": "Level-order traversal definition",
+        "back": "Visits tree nodes level by level using a queue, performing a breadth-first search.",
+        "topic": "Tree Traversals",
+        "kind": "definition",
+        "sourcePage": 12,
+        "position": 15
+      },
+      {
+        "id": "30d6132a-a91e-4fc2-bbaf-486f33772c4e",
+        "front": "Big-O growth rate hierarchy",
+        "back": "1) O(1) constant 2) O(log n) logarithmic 3) O(n) linear 4) O(n log n) 5) O(n squared) quadratic.",
+        "topic": "Big-O",
+        "kind": "list",
+        "sourcePage": 13,
+        "position": 16
+      }
+    ]
+  }
+}
