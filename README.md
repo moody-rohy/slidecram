@@ -64,7 +64,7 @@ To change a prompt: copy `cards.v1.ts` to `cards.v2.ts`, edit it, bump `version`
 
 The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked Google's deprecation page (Dec 2026), `text-embedding-004` had been shut down (14 Jan 2026) and `gemini-2.5-flash` was only available to existing users, with Gemini 3.8 Flash / 3.5 Flash-Lite recommended for new projects. So SlideCram uses:
 
-- **Generation:** tries `gemini-3.8-flash`, then `gemini-3.5-flash-lite`, then `gemini-2.5-flash`, moving to the next model on "model not found" or exhausted quota (configurable via `GEMINI_MODELS`).
+- **Generation:** tries `gemini-3.5-flash-lite`, then `gemini-3.8-flash`, then `gemini-2.5-flash`. Any failure other than a bad key (retired model, quota, overload, timeout) moves on to the next model, and every call has a 60-second timeout. In live testing on the free tier, 3.8 Flash was often overloaded, so the fast, reliable Flash-Lite goes first. Configurable via `GEMINI_MODELS`.
 - **Embeddings:** `gemini-embedding-001` with `outputDimensionality: 768` (vectors re-normalised), configurable via `GEMINI_EMBEDDING_MODEL`.
 
 ## Tech stack

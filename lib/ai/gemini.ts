@@ -7,14 +7,17 @@ import { GoogleGenAI, ApiError } from "@google/genai";
  * Model choice (checked against Google's deprecation page, Dec 2026):
  * - text-embedding-004 was shut down on 14 Jan 2026 → gemini-embedding-001,
  *   truncated to 768 dims with outputDimensionality (and re-normalised).
- * - gemini-2.5-flash is no longer offered to new API users; Google recommends
- *   Gemini 3.8 Flash / 3.5 Flash-Lite for new projects. We try the models in
- *   GEMINI_MODELS in order and fall through on "model not found" or
- *   exhausted quota, so the app keeps working as models rotate.
+ * - gemini-2.5-flash is no longer offered to new API users (404); Google
+ *   recommends Gemini 3.8 Flash / 3.5 Flash-Lite for new projects. In live
+ *   testing on the free tier 3.8 Flash was often overloaded (503) and slow, so
+ *   3.5 Flash-Lite goes first. Models in GEMINI_MODELS are tried in order and
+ *   any failure other than a bad key falls through to the next one.
  */
 
 export const EMBEDDING_DIMS = 768;
-const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+const DEFAULT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
+/** Hard cap per model call, so one overloaded model can't stall a whole deck. */
+const CALL_TIMEOUT_MS = 60_000;
 
 export function generationModels(): string[] {
   const fromEnv = (process.env.GEMINI_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -110,6 +113,7 @@ export async function generateJson(opts: {
             responseMimeType: "application/json",
             responseJsonSchema: opts.schema,
             temperature: opts.temperature ?? 0.3,
+            httpOptions: { timeout: CALL_TIMEOUT_MS },
           },
         }),
         2,
