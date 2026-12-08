@@ -6,6 +6,7 @@ import { HeroSides } from "@/components/HeroSides";
 import { getExampleDeck } from "@/lib/example";
 import type { Metadata } from "next";
 import { StructuredData } from "@/components/StructuredData";
+import { LaunchVideo } from "@/components/LaunchVideo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -70,6 +71,19 @@ export default function Home() {
       <div className="pt-16">
         <MyDecks />
       </div>
+
+      {/* ------------------------------------------------------------ launch film */}
+      <section aria-labelledby="film" className="mx-auto max-w-5xl px-5 pt-16 sm:pt-24">
+        <h2 id="film" className="text-center font-display text-4xl font-semibold sm:text-5xl">
+          See it in 20 seconds.
+        </h2>
+        <p className="mx-auto mt-4 max-w-xl text-center text-xl text-muted">
+          2 a.m., exam at 9, a pile of lecture PDFs. Here&rsquo;s how that night ends.
+        </p>
+        <div className="mt-10">
+          <LaunchVideo />
+        </div>
+      </section>
 
       {/* ------------------------------------------------------------ how it works */}
       <section

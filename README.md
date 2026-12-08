@@ -8,6 +8,10 @@
 
 ![SlideCram demo: hero demo, swipe-to-grade Memorize mode and Test mode](docs/demo.gif)
 
+[![Watch the 20-second launch video](public/media/slidecram-launch.jpg)](https://slidecram.vercel.app/media/slidecram-launch.mp4)
+
+▶ **[Watch the 20-second launch video](https://slidecram.vercel.app/media/slidecram-launch.mp4)** (with sound)
+
 ## Why I built it
 
 I'm a Computer Science student at APU Kuala Lumpur, and every week I turn lecture slides into flashcards for exam prep. Doing it by hand means skipping the agenda and admin slides, rewriting bullet fragments into something memorisable, and formatting everything for a flashcard app. SlideCram does that in one step, and it's free for other students to use.
