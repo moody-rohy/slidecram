@@ -123,7 +123,7 @@ export function MyDecks() {
                     className="h-5 w-5 accent-[var(--accent)]"
                   />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className={`min-w-0 flex-1 ${selecting ? "" : "basis-full sm:basis-0"}`}>
                   <Link href={`/deck/${d.id}`} className="block truncate font-semibold hover:text-accent hover:underline">
                     {d.title}
                   </Link>

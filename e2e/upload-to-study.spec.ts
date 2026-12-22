@@ -39,5 +39,8 @@ test("a student uploads slides, gets a deck and studies it", async ({ page }) =>
   // Progress is remembered on the homepage
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Review 3", exact: true })).toBeVisible();
+  // The title has room to be read, also on a phone
+  const title = page.getByRole("link", { name: "intro-to-data-structures" });
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
