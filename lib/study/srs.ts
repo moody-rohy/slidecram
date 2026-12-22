@@ -85,6 +85,15 @@ export function recordAnswer(state: DeckSrs, cardId: string, knew: boolean, toda
   };
 }
 
+/** Combine progress from two devices: each card keeps the side with more reviews (`a` on a tie). */
+export function mergeDeckSrs(a: DeckSrs, b: DeckSrs): DeckSrs {
+  const cards = { ...a.cards };
+  for (const [id, entry] of Object.entries(b.cards)) if (!cards[id] || entry.reviews > cards[id].reviews) cards[id] = entry;
+  if (a.newDay === b.newDay) return { cards, newDay: a.newDay, newCount: Math.max(a.newCount, b.newCount) };
+  const later = a.newDay > b.newDay ? a : b;
+  return { cards, newDay: later.newDay, newCount: later.newCount };
+}
+
 /** Earliest upcoming review after today, for "all caught up" messages. */
 export function nextDue(state: DeckSrs, today: string): string | null {
   const upcoming = Object.values(state.cards)

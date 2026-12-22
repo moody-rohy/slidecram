@@ -4,10 +4,14 @@
  */
 const key = (deckId: string) => `slidecram:edit:${deckId}`;
 
-export function saveEditToken(deckId: string, token: string) {
+/** False if the browser refused to save it. */
+export function saveEditToken(deckId: string, token: string): boolean {
   try {
     localStorage.setItem(key(deckId), token);
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function getEditToken(deckId: string): string | null {
