@@ -2,14 +2,11 @@ import { NextResponse } from "next/server";
 import { VisionRequestSchema, VisionResponse } from "@/lib/ai/schemas";
 import { AiError, generateJson } from "@/lib/ai/gemini";
 import { prompts, render } from "@/lib/prompts";
-import { consumeRateLimit, hashIp } from "@/lib/db";
-import { clientIp, jsonError } from "@/lib/http";
+import { consumeDaily } from "@/lib/limits";
+import { jsonError } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-/** Image batches per IP per day (each holds up to 6 slides). */
-const DAILY_VISION_BATCHES = 40;
 
 /**
  * POST /api/vision
@@ -24,9 +21,8 @@ export async function POST(req: Request) {
   const { mode, images } = parsed.data;
 
   try {
-    if (!(await consumeRateLimit(hashIp(`vision:${clientIp(req)}`), DAILY_VISION_BATCHES))) {
-      return jsonError(429, "rate-limit", "You've hit today's limit for reading scanned slides. Try again tomorrow, or export the slides as a normal PDF.");
-    }
+    const limit = await consumeDaily(req, "vision");
+    if (!limit.ok) return jsonError(429, limit.code, limit.message);
   } catch {
     return jsonError(503, "db", "The database is unavailable right now. Please try again shortly.");
   }

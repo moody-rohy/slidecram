@@ -1,4 +1,5 @@
 import type { PageText } from "@/lib/types";
+import { deviceHeaders } from "@/lib/client/deviceId";
 import { MAX_BYTES, MAX_PAGES, PDF_ERRORS, PdfError } from "./extract";
 import { MAX_SCANNED_PAGES, chunkBatches, mergeVision, planVision } from "./vision";
 
@@ -59,7 +60,7 @@ export async function readPdfForUpload(
       );
       const res = await fetch("/api/vision", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
         body: JSON.stringify({ mode: plan.mode, images }),
       });
       const body = await res.json().catch(() => null);

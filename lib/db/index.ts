@@ -158,15 +158,14 @@ export async function consumeRegeneration(deckId: string, cap = 40): Promise<boo
 }
 
 // ---------------------------------------------------------------- rate limit
-export const DAILY_DECK_LIMIT = 5;
-
+/** Salted hash for rate-limit keys (IP addresses, device ids), so neither is stored in the clear. */
 export function hashIp(ip: string): string {
   // Salt defaults to a hash of the service-role key, which is already secret.
   const salt = process.env.RATE_LIMIT_SALT || sha256(process.env.SUPABASE_SERVICE_ROLE_KEY ?? "slidecram");
   return sha256(`${salt}:${ip}`);
 }
 
-export async function consumeRateLimit(ipHash: string, limit = DAILY_DECK_LIMIT): Promise<boolean> {
+export async function consumeRateLimit(ipHash: string, limit: number): Promise<boolean> {
   const { data, error } = await db().rpc("consume_rate_limit", { p_ip_hash: ipHash, p_limit: limit });
   if (error) throw error;
   return data === true;
