@@ -6,7 +6,7 @@
  * edit key, and each card keeps whichever progress has more reviews.
  */
 import { z } from "zod";
-import { addDays, MAX_BOX, mergeDeckSrs } from "@/lib/study/srs";
+import { addDays, dayKey, MAX_BOX, mergeDeckSrs, setExamDate } from "@/lib/study/srs";
 import { getEditToken, saveEditToken } from "./editTokens";
 import { listMyDecks, MAX_MY_DECKS, saveMyDecks, type SavedDeck } from "./myDecks";
 import { loadDeckSrs, saveDeckSrs } from "./srsStore";
@@ -29,6 +29,7 @@ const DeckSchema = z.object({
       cards: z.record(z.uuid(), z.object({ box: z.number().int().min(1).max(MAX_BOX), due: Day, reviews: Count, lapses: Count })),
       newDay: Day.or(z.literal("")),
       newCount: Count,
+      exam: Day.optional(),
     })
     .optional(),
 });
@@ -42,7 +43,7 @@ const BackupSchema = z.object({
 export function createBackup(): string {
   const decks = listMyDecks().flatMap((d) => {
     const progress = loadDeckSrs(d.id);
-    const entry = { ...d, editToken: getEditToken(d.id) ?? undefined, progress: Object.keys(progress.cards).length ? progress : undefined };
+    const entry = { ...d, editToken: getEditToken(d.id) ?? undefined, progress: Object.keys(progress.cards).length || progress.exam ? progress : undefined };
     // A damaged entry would make the whole file fail to restore, so leave it out.
     const checked = DeckSchema.safeParse(entry);
     return checked.success ? [checked.data] : [];
@@ -84,7 +85,11 @@ export function restoreBackup(text: string, now = Date.now()): RestoreResult {
     const laterExpiry = here?.expiresAt && deck.expiresAt && Date.parse(deck.expiresAt) > Date.parse(here.expiresAt) ? deck.expiresAt : here?.expiresAt;
     mine.set(deck.id, here ? { ...here, expiresAt: laterExpiry ?? null } : deck);
     if (editToken && !getEditToken(deck.id)) saved = saveEditToken(deck.id, editToken) && saved;
-    if (progress) saved = saveDeckSrs(deck.id, mergeDeckSrs(loadDeckSrs(deck.id), progress)) && saved;
+    if (progress) {
+      const merged = mergeDeckSrs(loadDeckSrs(deck.id), progress);
+      // Cards from the other side may be due too late for the exam date that was kept.
+      saved = saveDeckSrs(deck.id, merged.exam ? setExamDate(merged, merged.exam, dayKey(new Date(now))) : merged) && saved;
+    }
   }
   saved = saveMyDecks([...mine.values()]) && saved;
   if (!saved) throw new Error("Your browser's storage is full or blocked, so the backup couldn't be fully restored.");

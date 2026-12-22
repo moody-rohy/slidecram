@@ -441,7 +441,10 @@ function ReviewMode({
           {upcoming ? ` Next review: ${fmtDay(upcoming)}.` : ""}
         </p>
         <p className="mx-auto mt-6 max-w-md text-sm text-muted">
-          Cards you know come back after 1, 3, 7, 16 and then 35 days. Cards you miss start again tomorrow. Progress is saved on this device.
+          {srs.exam && srs.exam > today
+            ? "Cards come back sooner than usual because you set an exam date. Cards you miss start again tomorrow."
+            : "Cards you know come back after 1, 3, 7, 16 and then 35 days. Cards you miss start again tomorrow."}{" "}
+          Progress is saved on this device.
         </p>
       </div>
     );

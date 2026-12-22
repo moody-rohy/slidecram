@@ -12,6 +12,7 @@ import { useDueCount } from "@/lib/client/srsStore";
 import { isAddedByHand } from "@/lib/cardSource";
 import { AddCard } from "./AddCard";
 import { CardItem } from "./CardItem";
+import { ExamDate } from "./ExamDate";
 import { SlideTextButton } from "./SlideTextButton";
 
 export function DeckView({ deck }: { deck: Deck }) {
@@ -224,6 +225,7 @@ export function DeckView({ deck }: { deck: Deck }) {
             </Link>
           </div>
         </div>
+        <ExamDate deckId={deck.isExample ? "example" : deck.id} />
       </section>
 
       <section aria-labelledby="export-h" className="mt-4 rounded-3xl bg-surface p-5 shadow-tile sm:p-6">
