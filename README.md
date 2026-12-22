@@ -80,6 +80,8 @@ The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked 
 - **Generation:** tries `gemini-3.5-flash-lite`, then `gemini-3.8-flash`, then `gemini-2.5-flash`. Any failure other than a bad key (retired model, quota, overload, timeout) moves on to the next model, and every call has a 60-second timeout. In live testing on the free tier, 3.8 Flash was often overloaded, so the fast, reliable Flash-Lite goes first. Configurable via `GEMINI_MODELS`.
 - **Embeddings:** `gemini-embedding-001` with `outputDimensionality: 768` (vectors re-normalised), configurable via `GEMINI_EMBEDDING_MODEL`.
 
+To check that every model responds, call `/api/health?ai` with an `x-health-secret` header matching the `HEALTH_SECRET` environment variable (it spends quota, so it is locked without one). Plain `/api/health` is open and only checks configuration and the database.
+
 ## Tech stack
 
 | Layer | Choice |
