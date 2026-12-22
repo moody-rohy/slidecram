@@ -115,7 +115,7 @@ public/sw.js          Service worker for offline study
 lib/prompts/          Versioned prompt templates with design notes
 lib/example/          Static example deck shown on the homepage
 supabase/migrations/  Tables, pgvector index, match_chunks + rate-limit functions, pg_cron cleanup
-scripts/              Sample PDF generator, example-deck builder
+scripts/              Sample PDF generator, example-deck builder, deck-quality eval
 tests/                Vitest unit tests
 ```
 
@@ -138,6 +138,7 @@ npm test             # unit tests
 npm run lint && npm run typecheck && npm run build
 npm run sample-pdf   # regenerate public/sample/intro-to-data-structures.pdf
 npm run example      # regenerate the homepage example deck from the sample PDF
+npm run eval         # score deck quality on three sample lectures (about 45 Gemini calls)
 ```
 
 ## Privacy
