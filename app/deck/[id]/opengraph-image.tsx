@@ -1,3 +1,4 @@
+import { isAddedByHand } from "@/lib/cardSource";
 import { ImageResponse } from "next/og";
 import { OgFrame, OG_SIZE, ogFonts } from "@/lib/og/card";
 import { getExampleDeck } from "@/lib/example";
@@ -16,7 +17,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     return new ImageResponse(<OgFrame eyebrow="SlideCram" title="This deck has expired." subtitle="Unused decks are deleted within 90 days. Make a new one in a minute." />, { ...size, fonts: await ogFonts() });
   }
   // A short, self-contained card reads best at thumbnail size.
-  const sample = [...deck.cards].sort((a, b) => a.front.length + a.back.length - (b.front.length + b.back.length))[Math.floor(deck.cards.length / 3)] ?? deck.cards[0];
+  const cards = deck.cards.filter((c) => !isAddedByHand(c));
+  const sample = [...cards].sort((a, b) => a.front.length + a.back.length - (b.front.length + b.back.length))[Math.floor(cards.length / 3)];
   return new ImageResponse(
     <OgFrame
       eyebrow="Flashcard deck"

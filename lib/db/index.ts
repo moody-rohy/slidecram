@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Card, CardKind, Chunk, Deck } from "@/lib/types";
+import { ADDED_BY_HAND } from "@/lib/cardSource";
 import { EXTEND_BELOW_DAYS, daysAfter, freshExpiry } from "@/lib/deckExpiry";
 
 /**
@@ -156,6 +157,24 @@ export async function updateCard(deckId: string, cardId: string, patch: Partial<
   const { data, error } = await db().from("cards").update(row).eq("deck_id", deckId).eq("id", cardId).select("id,front,back,topic,kind,source_page,position").maybeSingle();
   if (error) throw error;
   return data ? toCard(data as CardRow) : null;
+}
+
+/** Room for a full combined deck (150) plus cards added by hand. */
+export const MAX_DECK_CARDS = 200;
+
+/** Add a hand-written card to the end of a deck. Null if the deck is full. */
+export async function addCard(deckId: string, card: Pick<Card, "front" | "back" | "topic">): Promise<Card | null> {
+  const { data: existing, error } = await db().from("cards").select("position").eq("deck_id", deckId);
+  if (error) throw error;
+  const positions = (existing as { position: number }[]).map((c) => c.position);
+  if (positions.length >= MAX_DECK_CARDS) return null;
+  const { data, error: insertError } = await db()
+    .from("cards")
+    .insert({ deck_id: deckId, ...card, kind: "definition", source_page: ADDED_BY_HAND, position: Math.max(-1, ...positions) + 1 })
+    .select("id,front,back,topic,kind,source_page,position")
+    .single();
+  if (insertError) throw insertError;
+  return toCard(data as CardRow);
 }
 
 export async function removeCard(deckId: string, cardId: string): Promise<void> {

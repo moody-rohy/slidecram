@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAddedByHand, sourceLabel } from "@/lib/cardSource";
 import type { Card } from "@/lib/types";
 
 const KIND_LABEL: Record<Card["kind"], string> = {
@@ -50,8 +51,8 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
         <span className="truncate">
           {card.topic} · {KIND_LABEL[card.kind] ?? card.kind}
         </span>
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent" title="Slide this card is based on">
-          Slide {card.sourcePage}
+        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent" title={isAddedByHand(card) ? undefined : "Slide this card is based on"}>
+          {sourceLabel(card.sourcePage)}
         </span>
       </div>
 
@@ -109,15 +110,17 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
           >
             Edit
           </button>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => run("regen", () => onRegenerate(card.id))}
-            className="rounded-full px-3 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50"
-            aria-label={`Regenerate card: ${card.front}`}
-          >
-            {busy === "regen" ? "Regenerating…" : "Regenerate"}
-          </button>
+          {!isAddedByHand(card) && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => run("regen", () => onRegenerate(card.id))}
+              className="rounded-full px-3 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50"
+              aria-label={`Regenerate card: ${card.front}`}
+            >
+              {busy === "regen" ? "Regenerating…" : "Regenerate"}
+            </button>
+          )}
           <button
             type="button"
             disabled={busy !== null}

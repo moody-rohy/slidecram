@@ -16,7 +16,7 @@ export interface Card {
   back: string;
   topic: string;
   kind: CardKind;
-  /** 1-based slide (PDF page) number the card is grounded in. */
+  /** 1-based slide (PDF page) number the card is grounded in, or 0 if added by hand (see lib/cardSource.ts). */
   sourcePage: number;
   /** Order within the deck after sorting. */
   position: number;

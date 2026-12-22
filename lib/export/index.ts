@@ -1,4 +1,5 @@
 import type { Card } from "@/lib/types";
+import { isAddedByHand } from "@/lib/cardSource";
 
 /**
  * Exporters. Each one has to survive real card text: commas, quotes, tabs,
@@ -76,7 +77,7 @@ export function csvField(value: string | number): string {
 }
 
 export function toCsv(cards: ExportCard[]): string {
-  const rows = [["front", "back", "topic", "source_slide"], ...cards.map((c) => [c.front, c.back, c.topic, c.sourcePage])];
+  const rows = [["front", "back", "topic", "source_slide"], ...cards.map((c) => [c.front, c.back, c.topic, isAddedByHand(c) ? "" : c.sourcePage])];
   // BOM so Excel opens UTF-8 correctly; CRLF per RFC 4180.
   return "﻿" + rows.map((r) => r.map(csvField).join(",")).join("\r\n") + "\r\n";
 }
