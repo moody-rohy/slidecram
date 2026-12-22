@@ -4,7 +4,7 @@
 
 **Live app: [slidecram.vercel.app](https://slidecram.vercel.app)** · [Example deck](https://slidecram.vercel.app/deck/example)
 
-> Upload a PDF of lecture slides and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Study them in the browser (flip cards, memorize mode, quizzes) or export to Anki, Quizlet or CSV.
+> Upload lecture slides (PDF or PowerPoint) and get exam-ready flashcards in about a minute, each grounded in (and linked to) the slide it came from. Study them in the browser (flip cards, memorize mode, quizzes) or export to Anki, Quizlet or CSV.
 
 ![SlideCram demo: hero demo, swipe-to-grade Memorize mode and Test mode](docs/demo.gif)
 
@@ -20,7 +20,8 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 
 ## Features
 
-- **PDF in, flashcards out:** up to 25 MB / 150 slides. The PDF is read in the browser and never uploaded.
+- **PDF or PowerPoint in, flashcards out:** up to 25 MB / 150 slides. The file is read in the browser and never uploaded.
+- **PowerPoint (.pptx):** reads text, tables, equations and SmartArt in the order the slides are shown. Pictures, charts and speaker notes are skipped, so export picture-heavy lectures as a PDF.
 - **Scanned slides and diagrams:** if a PDF has no text layer, pages are rendered in the browser and read by Gemini vision. In normal decks, slides that are mostly a diagram or chart get a short factual description, so they produce cards too.
 - **Exam-focused:** finds definitions, comparisons, processes, formulas and key lists; skips title, agenda, learning-outcome, assessment and lecturer-contact slides.
 - **Made for memorising:** short fronts, plain-English backs, mnemonics, "X vs Y" comparisons, acronym breakdowns and optional **fill-in-the-blank** cards. Choose **Quick revision** (~20 cards) or **Full exam prep** (up to 60).
@@ -38,7 +39,7 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 
 ```mermaid
 flowchart LR
-    A[Student's browser<br/>PDF upload] -->|unpdf: text per slide<br/>PDF never leaves device| B[Rule-based filter<br/>drop title/agenda/admin slides]
+    A[Student's browser<br/>PDF or PPTX upload] -->|unpdf / fflate: text per slide<br/>file never leaves device| B[Rule-based filter<br/>drop title/agenda/admin slides]
     A -->|scanned pages or diagram slides<br/>rendered to JPEG| V[/api/vision<br/>Gemini vision: OCR + diagram descriptions/]
     V --> B
     B --> C[/api/generate<br/>Next.js route, streams progress/]
@@ -91,6 +92,7 @@ To check that every model responds, call `/api/health?ai` with an `x-health-secr
 | AI | Google Gemini API via `@google/genai` (structured JSON output) |
 | Retrieval | Supabase Postgres + pgvector (HNSW, cosine), `match_chunks` RPC |
 | PDF | `unpdf` (serverless PDF.js build), run in the browser |
+| PowerPoint | `fflate` (unzip) and a small XML reader, run in the browser |
 | Validation | Zod on every model response and every API input |
 | Motion | Motion (spring physics for swipeable cards) |
 | Tests | Vitest: exporters, admin filter, chunking, de-duplication, prompts, study modes, spaced repetition, gesture physics, vision planning |
@@ -106,6 +108,7 @@ app/                  Pages (/, /deck/[id], /about) and API routes
 components/           UploadBox, DeckView, CardItem, StudyView, ThemeToggle
 lib/ai/               Gemini wrapper, pipeline, regenerate, Zod schemas, de-duplication
 lib/pdf/              Text extraction, admin-slide filter, chunking
+lib/pptx/             PowerPoint text extraction
 lib/db/               Supabase data access
 lib/limits.ts         Daily limits: per device, per network and overall
 lib/export/           Import-text, Anki and CSV exporters
@@ -144,7 +147,7 @@ npm run eval         # score deck quality on three sample lectures (about 45 Gem
 
 ## Privacy
 
-- **PDFs are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
+- **PDF and PowerPoint files are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
 - Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically once unused** (pg_cron daily, plus a cleanup after each new deck). New decks last 90 days; opening a deck or studying it when less than 60 days remain resets it to 90, so a deck in use is never deleted and an unused one goes 60 to 90 days after its last visit.
 - No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses and a random device ID (made by the browser, kept in localStorage, sent only when making or combining decks) are only used for the daily limits and are stored as salted SHA-256 hashes, deleted after two days.
 - "Your decks" on the homepage is stored in the browser's localStorage only.

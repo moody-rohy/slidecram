@@ -30,7 +30,7 @@ export default function Home() {
             Flashcards out.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-xl leading-snug text-muted sm:text-2xl">
-            Upload this week&rsquo;s PDF and get exam-ready cards in about a
+            Upload this week&rsquo;s slides and get exam-ready cards in about a
             minute, each linked to the slide it came from.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
@@ -78,7 +78,7 @@ export default function Home() {
           See it in 20 seconds.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-center text-xl text-muted">
-          2 a.m., exam at 9, a pile of lecture PDFs. Here&rsquo;s how that night ends.
+          2 a.m., exam at 9, a pile of lecture slides. Here&rsquo;s how that night ends.
         </p>
         <div className="mt-10">
           <LaunchVideo />
@@ -94,7 +94,7 @@ export default function Home() {
           id="how"
           className="mx-auto max-w-3xl text-center font-display text-4xl font-semibold sm:text-5xl"
         >
-          From PDF to studying in about a minute.
+          From slides to studying in about a minute.
         </h2>
         <ol className="mt-12 grid gap-5 md:grid-cols-3">
           <Step n={1} icon={<IconDoc />} title="Reads your slides.">
@@ -268,7 +268,7 @@ export default function Home() {
         </h2>
         <div className="mt-12 grid gap-8 text-left sm:grid-cols-3 sm:text-center">
           <Fact title="Never uploaded">
-            Your PDF is read inside your browser. Only the slide text is sent to
+            Your file is read inside your browser. Only the slide text is sent to
             make the cards.
           </Fact>
           <Fact title="Gone when you stop">

@@ -8,13 +8,13 @@ export function StructuredData() {
     name: "SlideCram",
     url: SITE_URL,
     description:
-      "Upload a PDF of lecture slides and get exam-ready flashcards, each linked to the slide it came from. Study with spaced repetition or export to Anki, Quizlet or CSV.",
+      "Upload lecture slides (PDF or PowerPoint) and get exam-ready flashcards, each linked to the slide it came from. Study with spaced repetition or export to Anki, Quizlet or CSV.",
     applicationCategory: "EducationalApplication",
     operatingSystem: "Any (web browser)",
     browserRequirements: "Requires JavaScript",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: [
-      "Lecture slide PDF to flashcards",
+      "Lecture slides (PDF or PowerPoint) to flashcards",
       "Spaced repetition review",
       "Memorize and test modes",
       "Fill-in-the-blank cards",

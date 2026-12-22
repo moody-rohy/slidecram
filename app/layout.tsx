@@ -8,10 +8,10 @@ import { SITE_URL } from "@/lib/seo/site";
 
 export const metadata: Metadata = {
   title: { default: "SlideCram: lecture slides to flashcards", template: "%s · SlideCram" },
-  description: "Upload a PDF of lecture slides and get exam-ready flashcards, each linked to the slide it came from. Study in the browser or export to Anki, Quizlet or CSV.",
+  description: "Upload lecture slides (PDF or PowerPoint) and get exam-ready flashcards, each linked to the slide it came from. Study in the browser or export to Anki, Quizlet or CSV.",
   metadataBase: new URL(SITE_URL),
   applicationName: "SlideCram",
-  keywords: ["lecture slides to flashcards", "PDF to flashcards", "AI flashcard generator", "exam revision", "spaced repetition", "Anki export", "Quizlet export", "study app for university students"],
+  keywords: ["lecture slides to flashcards", "PDF to flashcards", "PowerPoint to flashcards", "AI flashcard generator", "exam revision", "spaced repetition", "Anki export", "Quizlet export", "study app for university students"],
   authors: [{ name: "Mohamed Dewidar", url: "https://moody-rohy.github.io" }],
   creator: "Mohamed Dewidar",
   category: "education",
