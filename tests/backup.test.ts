@@ -3,7 +3,7 @@ import { createBackup, restoreBackup } from "@/lib/client/backup";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
 import { listMyDecks, rememberDeck } from "@/lib/client/myDecks";
 import { loadDeckSrs, saveDeckSrs } from "@/lib/client/srsStore";
-import { mergeDeckSrs, type DeckSrs } from "@/lib/study/srs";
+import { emptyDeckSrs, mergeDeckSrs, type DeckSrs } from "@/lib/study/srs";
 
 let store: Map<string, string>;
 let full = false;
@@ -45,6 +45,21 @@ describe("backup and restore", () => {
     expect(getEditToken(uuid(1))).toBe(token("a"));
     expect(getEditToken(uuid(2))).toBeNull();
     expect(loadDeckSrs(uuid(1)).cards[uuid(91)]).toEqual(entry(3));
+  });
+
+  it("carries the exam date over, and keeps this device's own date if it has one", () => {
+    rememberDeck(deck(1));
+    saveDeckSrs(uuid(1), { ...emptyDeckSrs(), exam: "2027-01-10" });
+    const file = createBackup();
+    store.clear();
+    const now = Date.parse("2026-12-22T12:00:00");
+    saveDeckSrs(uuid(1), srs({ [uuid(91)]: entry(6, 5, "2027-01-20") }));
+    restoreBackup(file, now);
+    expect(loadDeckSrs(uuid(1)).exam).toBe("2027-01-10");
+    expect(loadDeckSrs(uuid(1)).cards[uuid(91)].due < "2027-01-01").toBe(true);
+    saveDeckSrs(uuid(1), { ...emptyDeckSrs(), exam: "2027-02-02" });
+    restoreBackup(file, now);
+    expect(loadDeckSrs(uuid(1)).exam).toBe("2027-02-02");
   });
 
   it("holds nothing but the decks, progress and edit keys", () => {
