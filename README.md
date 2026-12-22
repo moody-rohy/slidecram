@@ -27,7 +27,7 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 - **Grounded with RAG:** every card is written only from retrieved slide text and shows its **source slide number**.
 - **Study modes:** **Review** (spaced repetition: cards come back after 1, 3, 7, 16 and 35 days, missed cards tomorrow, max 20 new a day), **Cards** (3D flip cards), **Memorize** (swipe right if you knew it, left if you didn't; missed cards repeat) and **Test** (multiple choice with same-topic distractors; fill-in-the-blank answers are never mixed with definitions).
 - **Fluid, Apple-style interactions:** cards follow your finger 1:1, carry your swipe velocity into a spring, use momentum projection to decide and rubber-band where a swipe isn't allowed. Keyboard shortcuts throughout; reduced-motion and reduced-transparency respected.
-- **Your decks:** every deck you make or review is listed on the homepage with today's due count. **Combine** several lectures into one de-duplicated exam deck.
+- **Your decks:** every deck you make or review is listed on the homepage with today's due count. **Combine** several lectures into one de-duplicated exam deck of up to 150 cards. If there are more, every lecture keeps a fair share of its most important cards, and you are told how many were left out.
 - **Works offline and installs as an app** (PWA): decks you've opened can be studied with no signal.
 - **Share links with previews:** deck links show a rich preview (title, card count, a sample card) in WhatsApp, Telegram and other link previews. Share links are view-only; the creator keeps a private edit link.
 - **Three exports:** import text (`term[definition|…`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV.

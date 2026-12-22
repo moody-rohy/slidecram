@@ -5,7 +5,9 @@
 type Row = Record<string, unknown>;
 type Filter = (r: Row) => boolean;
 
-export const tables: Record<string, Row[]> = { decks: [], cards: [] };
+export const tables: Record<string, Row[]> = { decks: [], cards: [], chunks: [] };
+/** Columns to pretend the live database does not have yet (a migration that has not run). */
+export const missingColumns = new Set<string>();
 let nextId = 1;
 
 export function resetTables() {
@@ -22,17 +24,21 @@ const DAY = 24 * 3600 * 1000;
 // The column default from the first migration. Code deployed before the A1 migration still meets this.
 const deckDefaults = () => ({ is_example: false, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * DAY).toISOString() });
 
-class Query implements PromiseLike<{ data: unknown; error: null }> {
+type Result = { data: unknown; error: { code: string; message: string } | null };
+
+class Query implements PromiseLike<Result> {
   private filters: Filter[] = [];
   private op: "select" | "insert" | "update" | "delete" = "select";
-  private values: Row = {};
+  private values: Row | Row[] = {};
+  private columns = "";
   private one = false;
   constructor(private table: string) {}
 
-  select() {
+  select(columns = "*") {
+    this.columns = columns;
     return this;
   }
-  insert(values: Row) {
+  insert(values: Row | Row[]) {
     this.op = "insert";
     this.values = values;
     return this;
@@ -73,10 +79,9 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
 
   private run(): Row[] {
     if (this.op === "insert") {
-      const id = `00000000-0000-4000-8000-${String(nextId++).padStart(12, "0")}`;
-      const row = { id, ...(this.table === "decks" ? deckDefaults() : {}), ...this.values };
-      tables[this.table].push(row);
-      return [row];
+      const rows = [this.values].flat().map((v) => ({ id: `00000000-0000-4000-8000-${String(nextId++).padStart(12, "0")}`, ...(this.table === "decks" ? deckDefaults() : {}), ...v }));
+      tables[this.table].push(...rows);
+      return rows;
     }
     const hits = tables[this.table].filter((r) => this.filters.every((f) => f(r)));
     if (this.op === "update") hits.forEach((r) => Object.assign(r, this.values));
@@ -84,9 +89,20 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
     return hits;
   }
 
-  then<A, B>(ok?: ((v: { data: unknown; error: null }) => A | PromiseLike<A>) | null, bad?: ((e: unknown) => B | PromiseLike<B>) | null) {
+  /** The errors PostgREST gives for an unknown column: one code when writing, another when reading. */
+  private missing(): Result | null {
+    for (const col of missingColumns) {
+      if (this.op === "insert" && [this.values].flat().some((v) => col in v)) return { data: null, error: { code: "PGRST204", message: `Could not find the '${col}' column` } };
+      if (this.op === "select" && this.columns.split(",").includes(col)) return { data: null, error: { code: "42703", message: `column ${col} does not exist` } };
+    }
+    return null;
+  }
+
+  then<A, B>(ok?: ((v: Result) => A | PromiseLike<A>) | null, bad?: ((e: unknown) => B | PromiseLike<B>) | null) {
+    const failed = this.missing();
+    if (failed) return Promise.resolve(failed).then(ok, bad);
     const rows = this.run().map((r) => ({ ...r }));
-    return Promise.resolve({ data: this.one ? (rows[0] ?? null) : rows, error: null }).then(ok, bad);
+    return Promise.resolve<Result>({ data: this.one ? (rows[0] ?? null) : rows, error: null }).then(ok, bad);
   }
 }
 

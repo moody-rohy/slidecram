@@ -43,7 +43,7 @@ async function local() {
 
   const { cards, model } = await runPipeline({ title: TITLE, pages, store: new MemoryStore(), onProgress: (e) => console.log(`  ${e.message}`) });
   save(
-    { id: "example", title: TITLE, pageCount: totalPages, createdAt: new Date().toISOString(), expiresAt: null, isExample: true, cards: cards.map((c) => ({ ...c, id: randomUUID() })) },
+    { id: "example", title: TITLE, pageCount: totalPages, createdAt: new Date().toISOString(), expiresAt: null, isExample: true, cards: cards.map((c) => ({ ...c, importance: undefined, id: randomUUID() })) },
     model,
   );
 }
