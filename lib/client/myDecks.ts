@@ -14,7 +14,7 @@ export interface SavedDeck {
 }
 
 const KEY = "slidecram:my-decks";
-const MAX = 50;
+export const MAX_MY_DECKS = 50;
 
 /** Entries saved under the old 30-day rule would vanish from the list while the deck still exists. */
 function withMinimumLife(d: SavedDeck): SavedDeck {
@@ -33,33 +33,37 @@ function read(): SavedDeck[] {
   }
 }
 
-function write(decks: SavedDeck[]) {
+/** Replaces the whole list. False if the browser refused to save it. */
+export function saveMyDecks(decks: SavedDeck[]): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(decks.slice(0, MAX)));
+    localStorage.setItem(KEY, JSON.stringify(decks.slice(0, MAX_MY_DECKS)));
     window.dispatchEvent(new Event("slidecram:my-decks"));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Decks that haven't expired yet, newest first. Expired ones are pruned. */
 export function listMyDecks(now = Date.now()): SavedDeck[] {
   const all = read();
   const live = all.filter((d) => !d.expiresAt || new Date(d.expiresAt).getTime() > now);
-  if (live.length !== all.length) write(live);
+  if (live.length !== all.length) saveMyDecks(live);
   return live.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Add or update a deck (keeps its original position by createdAt). */
 export function rememberDeck(deck: SavedDeck) {
   const others = read().filter((d) => d.id !== deck.id);
-  write([deck, ...others]);
+  saveMyDecks([deck, ...others]);
 }
 
 /** Store a deck's new expiry, if the deck is on this device's list. */
 export function updateDeckExpiry(id: string, expiresAt: string | null) {
   const all = read();
-  if (all.some((d) => d.id === id)) write(all.map((d) => (d.id === id ? { ...d, expiresAt } : d)));
+  if (all.some((d) => d.id === id)) saveMyDecks(all.map((d) => (d.id === id ? { ...d, expiresAt } : d)));
 }
 
 export function forgetDeck(id: string) {
-  write(read().filter((d) => d.id !== id));
+  saveMyDecks(read().filter((d) => d.id !== id));
 }

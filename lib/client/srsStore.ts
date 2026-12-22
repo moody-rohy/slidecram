@@ -13,11 +13,15 @@ export function loadDeckSrs(deckId: string): DeckSrs {
   }
 }
 
-export function saveDeckSrs(deckId: string, state: DeckSrs) {
+/** False if the browser refused to save it. */
+export function saveDeckSrs(deckId: string, state: DeckSrs): boolean {
   try {
     localStorage.setItem(key(deckId), JSON.stringify(state));
     window.dispatchEvent(new Event("slidecram:srs"));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Live "due today" count for a deck (null until loaded on the client). */

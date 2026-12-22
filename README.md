@@ -150,7 +150,7 @@ npm run eval         # score deck quality on three sample lectures (about 45 Gem
 - **PDF and PowerPoint files are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
 - Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically once unused** (pg_cron daily, plus a cleanup after each new deck). New decks last 90 days; opening a deck or studying it when less than 60 days remain resets it to 90, so a deck in use is never deleted and an unused one goes 60 to 90 days after its last visit.
 - No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses and a random device ID (made by the browser, kept in localStorage, sent only when making or combining decks) are only used for the daily limits and are stored as salted SHA-256 hashes, deleted after two days.
-- "Your decks" on the homepage is stored in the browser's localStorage only.
+- "Your decks" on the homepage is stored in the browser's localStorage only. **Save backup** writes the list, review progress and edit keys to a JSON file, and **Restore from file** adds them on another device. The file is never uploaded, but anyone who has it can edit those decks.
 - Share links are view-only. Editing needs a private token that stays in the creator's browser.
 
 ## What I learned
