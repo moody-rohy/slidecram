@@ -9,6 +9,7 @@ const STACK = [
   ["Gemini embeddings (768-dim)", "Embeds slide chunks and concepts for retrieval"],
   ["Supabase Postgres + pgvector", "Vector search (RAG), decks, cards and rate limits"],
   ["unpdf", "PDF text extraction, in the browser"],
+  ["fflate", "Unzips PowerPoint files to read their text, in the browser"],
   ["Zod", "Validates every model response before it's shown"],
   ["Vitest", "Unit tests for exporters, filtering and de-duplication"],
 ];
@@ -56,7 +57,7 @@ export default function About() {
       <section className="mt-10">
         <h2 className="font-display text-2xl font-semibold">Privacy</h2>
         <p className="mt-3 leading-relaxed">
-          Your PDF is read in your browser and never uploaded or stored. Only the extracted text goes to the server, where it&rsquo;s sent to the Gemini API and saved as
+          Your PDF or PowerPoint file is read in your browser and never uploaded or stored. Only the extracted text goes to the server, where it&rsquo;s sent to the Gemini API and saved as
           chunks and cards. Anyone you send a deck link to can read its cards and the text of the slides they came from. A deck is kept while people keep opening it, and deleted automatically within 90 days of the last visit. There are no accounts. Page visits are counted with Vercel Web Analytics, which is anonymous and doesn&rsquo;t use cookies, and the list of decks you made is kept only in your own browser. To share the free AI quota fairly, making a deck sends a random device ID that your browser created. It and your IP address are used only for the daily limits, stored in scrambled (hashed) form and deleted after a few days.
         </p>
       </section>

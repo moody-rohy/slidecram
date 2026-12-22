@@ -23,7 +23,7 @@ export const maxDuration = 300; // seconds; the whole pipeline usually takes 30-
 /**
  * POST /api/generate
  * Body: { title, totalPages, pages: [{ page, text }] } — text extracted in the
- * browser, so the PDF itself never reaches the server.
+ * browser, so the PDF or PowerPoint file itself never reaches the server.
  * Response: newline-delimited JSON ProgressEvents, ending in "done" or "error".
  */
 export async function POST(req: Request) {

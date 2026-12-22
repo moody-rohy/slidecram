@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { DeckStyle, ProgressEvent } from "@/lib/types";
 import { MAX_BYTES, PdfError, PDF_ERRORS } from "@/lib/pdf/extract";
 import { readPdfForUpload } from "@/lib/pdf/browser";
+import { PPTX_ERRORS, readPptx } from "@/lib/pptx/read";
 import { deviceHeaders } from "@/lib/client/deviceId";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
@@ -15,6 +16,8 @@ type Status =
   | { kind: "idle" }
   | { kind: "working"; message: string; done?: number; total?: number }
   | { kind: "error"; message: string };
+
+const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
 const STAGES = ["reading", "embedding", "concepts", "cards", "polishing", "saving"] as const;
 
@@ -30,20 +33,27 @@ export function UploadBox() {
 
   async function handle(file: File) {
     if (busy) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-      setStatus({ kind: "error", message: "Please choose a PDF file. In PowerPoint use File → Export → PDF." });
+    const isPptx = /\.pptx$/i.test(file.name) || file.type === PPTX_TYPE;
+    if (/\.ppt$/i.test(file.name)) {
+      setStatus({ kind: "error", message: "This is an older .ppt file. In PowerPoint use File → Save As → .pptx, then upload that." });
+      return;
+    }
+    if (!isPptx && !/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+      setStatus({ kind: "error", message: "Please choose a PDF or PowerPoint (.pptx) file." });
       return;
     }
     if (file.size > MAX_BYTES) {
-      setStatus({ kind: "error", message: PDF_ERRORS["too-large"] });
+      setStatus({ kind: "error", message: (isPptx ? PPTX_ERRORS : PDF_ERRORS)["too-large"] });
       return;
     }
 
     setStage("reading");
     setStatus({ kind: "working", message: "Reading slides…" });
     try {
-      const { totalPages, pages } = await readPdfForUpload(await file.arrayBuffer(), (message) => setStatus({ kind: "working", message }));
-      const title = file.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim().slice(0, 120) || "Lecture slides";
+      const { totalPages, pages } = isPptx
+        ? await readPptx(await file.arrayBuffer())
+        : await readPdfForUpload(await file.arrayBuffer(), (message) => setStatus({ kind: "working", message }));
+      const title = file.name.replace(/\.(pdf|pptx)$/i, "").replace(/[_]+/g, " ").trim().slice(0, 120) || "Lecture slides";
 
       const res = await fetch("/api/generate", {
         method: "POST",
@@ -154,7 +164,7 @@ export function UploadBox() {
           ref={input}
           id="pdf"
           type="file"
-          accept="application/pdf,.pdf"
+          accept={`application/pdf,.pdf,${PPTX_TYPE},.pptx`}
           className="sr-only"
           disabled={busy}
           onChange={(e) => {
@@ -169,9 +179,10 @@ export function UploadBox() {
               <path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
             </svg>
             <label htmlFor="pdf" className="inline-flex cursor-pointer items-center rounded-full bg-accent px-6 py-3 text-[17px] font-medium text-accent-ink hover:brightness-110 focus-within:outline-2">
-              Choose a PDF
+              Choose your slides
             </label>
-            <p className="mt-3 text-sm text-muted">or drop it here</p>
+            <p className="mt-3 text-sm text-muted">PDF or PowerPoint, or drop it here</p>
+            <p className="mt-3 text-xs text-muted">From PowerPoint files, only the text is read. If the pictures or diagrams matter, export a PDF instead.</p>
           </>
         ) : (
           <div role="status" aria-live="polite" className="mx-auto max-w-md">
@@ -190,7 +201,7 @@ export function UploadBox() {
         </p>
       )}
 
-      <p className="mt-4 text-center text-sm text-muted">Your PDF never leaves your browser. Decks you use are kept; unused ones are deleted within 90 days.</p>
+      <p className="mt-4 text-center text-sm text-muted">Your file never leaves your browser. Decks you use are kept; unused ones are deleted within 90 days.</p>
     </div>
   );
 }
