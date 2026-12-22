@@ -6,13 +6,12 @@ import { promptVersions } from "@/lib/prompts";
 import { createDeck, deleteDeck, getChunkRows, getDeck, getImportance, insertCards, insertChunkRows, newEditToken } from "@/lib/db";
 import { consumeDaily, type LimitResult } from "@/lib/limits";
 import { jsonError } from "@/lib/http";
+import { shortTitle } from "@/lib/pdf/slideText";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_MERGED_CARDS = 150;
-
-const short = (title: string, n = 22) => (title.length > n ? `${title.slice(0, n - 1).trimEnd()}…` : title);
 
 /**
  * POST /api/decks/merge  { ids: [deckId, …] }
@@ -47,7 +46,7 @@ export async function POST(req: Request) {
         back: c.back,
         kind: c.kind,
         sourcePage: c.sourcePage,
-        topic: `${short(d.title)}: ${c.topic}`.slice(0, 60),
+        topic: `${shortTitle(d.title)}: ${c.topic}`.slice(0, 60),
         lecture,
         savedImportance: importance[lecture].get(c.id) ?? null,
         importance: importance[lecture].get(c.id) ?? DEFAULT_IMPORTANCE,
@@ -62,7 +61,7 @@ export async function POST(req: Request) {
     cards = pickFairly(cards, MAX_MERGED_CARDS);
     const leftOut = unique - cards.length;
 
-    const title = `Exam deck: ${decks.map((d) => short(d.title, 30)).join(" + ")}`.slice(0, 120);
+    const title = `Exam deck: ${decks.map((d) => shortTitle(d.title, 30)).join(" + ")}`.slice(0, 120);
     const editToken = newEditToken();
     newId = await createDeck({ title, pageCount: decks.reduce((n, d) => n + d.pageCount, 0), editToken, promptVersions: { ...promptVersions, merged: ids } });
     const id = newId;

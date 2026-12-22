@@ -221,6 +221,13 @@ export async function getChunkRows(deckId: string): Promise<{ page: number; cont
   return data as { page: number; content: string; embedding: string }[];
 }
 
+/** Chunk text only, in slide order. */
+export async function getChunkTexts(deckId: string): Promise<string[]> {
+  const { data, error } = await db().from("chunks").select("content").eq("deck_id", deckId).order("id");
+  if (error) throw error;
+  return (data as { content: string }[]).map((r) => r.content);
+}
+
 export async function insertChunkRows(deckId: string, rows: { page: number; content: string; embedding: string }[]) {
   for (let i = 0; i < rows.length; i += 200) {
     const { error } = await db()
