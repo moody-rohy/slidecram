@@ -505,7 +505,7 @@ function TestMode({ cards, onRestart }: { cards: StudyCard[]; onRestart: () => v
     else if (e.key === "Enter" || e.key === "ArrowRight") next();
   });
 
-  if (questions.length < 2) return <p className="text-center text-muted">Test mode needs at least 2 cards. Pick a bigger topic.</p>;
+  if (questions.length < 2) return <p className="text-center text-muted">There aren&rsquo;t enough similar cards here for a fair test. Pick a bigger topic.</p>;
 
   if (finished) {
     const right = answers.filter(Boolean).length;
@@ -530,7 +530,7 @@ function TestMode({ cards, onRestart }: { cards: StudyCard[]; onRestart: () => v
     <div>
       <Progress value={qi} total={questions.length} label={`Question ${qi + 1} of ${questions.length}`} />
       <div className="rounded-[2rem] bg-surface p-6 shadow-tile sm:p-10">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">Which definition matches?</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">{q.cloze ? "Fill in the blank" : "Which definition matches?"}</p>
         <h2 className="mt-2 font-display text-2xl font-semibold leading-snug">{q.prompt}</h2>
         <ol className="mt-5 grid gap-2">
           {q.options.map((opt, idx) => {
