@@ -95,7 +95,7 @@ To check that every model responds, call `/api/health?ai` with an `x-health-secr
 | PowerPoint | `fflate` (unzip) and a small XML reader, run in the browser |
 | Validation | Zod on every model response and every API input |
 | Motion | Motion (spring physics for swipeable cards) |
-| Tests | Vitest: exporters, admin filter, chunking, de-duplication, prompts, study modes, spaced repetition, gesture physics, vision planning |
+| Tests | Vitest: exporters, admin filter, chunking, de-duplication, prompts, study modes, spaced repetition, gesture physics, vision planning. Playwright: upload to study, in a real browser at phone and desktop size |
 | CI | GitHub Actions: lint, type-check, tests and build on every push |
 | Hosting | Vercel (free tier) |
 
@@ -121,6 +121,7 @@ lib/example/          Static example deck shown on the homepage
 supabase/migrations/  Tables, pgvector index, match_chunks + rate-limit functions, pg_cron cleanup
 scripts/              Sample PDF generator, example-deck builder, deck-quality eval
 tests/                Vitest unit tests
+e2e/                  Playwright browser test, with stand-ins for Supabase and Gemini
 ```
 
 ## Run it locally
@@ -134,11 +135,12 @@ npm install
 cp .env.example .env.local     # then fill in the values
 ```
 
-Create the database: in Supabase open **SQL Editor**, paste and run `supabase/migrations/20261201000000_init.sql`, then `20261201000100_cron_cleanup.sql`, then `20261222000000_keep_used_decks.sql`. (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
+Create the database: in Supabase open **SQL Editor**, paste and run `supabase/migrations/20261201000000_init.sql`, then `20261201000100_cron_cleanup.sql`, then `20261222000000_keep_used_decks.sql`, then `20261223000000_card_importance.sql`. (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
 
 ```bash
 npm run dev          # http://localhost:3000
 npm test             # unit tests
+npm run test:e2e     # browser test: upload, deck, study (run the build first; no keys needed)
 npm run lint && npm run typecheck && npm run build
 npm run sample-pdf   # regenerate public/sample/intro-to-data-structures.pdf
 npm run example      # regenerate the homepage example deck from the sample PDF

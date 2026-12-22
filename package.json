@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "example": "tsx --conditions=react-server --env-file=.env.local scripts/build-example.ts",
     "eval": "tsx --conditions=react-server --env-file=.env.local scripts/eval.ts",
     "sample-pdf": "tsx scripts/make-sample-pdf.ts",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
