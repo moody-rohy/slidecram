@@ -1,12 +1,30 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { probeModels } from "@/lib/ai/gemini";
+import { jsonError } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/health: checks configuration and database reachability (no secrets returned). */
+/** True only when HEALTH_SECRET is set and the x-health-secret header matches it. */
+function hasHealthSecret(req: Request): boolean {
+  const secret = process.env.HEALTH_SECRET?.trim();
+  const given = req.headers.get("x-health-secret");
+  if (!secret || !given) return false;
+  const hash = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(hash(given), hash(secret));
+}
+
+/**
+ * GET /api/health: checks configuration and database reachability (no secrets returned).
+ * Open to anyone, because the keep-alive workflow uses it. Adding ?ai also calls
+ * every Gemini model, which spends quota, so that needs the x-health-secret header.
+ */
 export async function GET(req: Request) {
+  const checkModels = new URL(req.url).searchParams.has("ai");
+  if (checkModels && !hasHealthSecret(req)) return jsonError(401, "unauthorized", "Checking the AI models needs the x-health-secret header.");
+
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").replace(/\s+/g, "");
   const env = {
     gemini: Boolean(process.env.GEMINI_API_KEY),
@@ -21,6 +39,6 @@ export async function GET(req: Request) {
   } catch {
     database = "error (see server logs)";
   }
-  const models = new URL(req.url).searchParams.has("ai") ? await probeModels().catch(() => ({ error: "probe failed" })) : undefined;
+  const models = checkModels ? await probeModels().catch(() => ({ error: "probe failed" })) : undefined;
   return NextResponse.json({ env, database, models }, { headers: { "Cache-Control": "no-store" } });
 }
