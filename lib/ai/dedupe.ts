@@ -54,6 +54,34 @@ export function dropExactDuplicates<T extends { front: string; back: string }>(i
   });
 }
 
+/** Used for cards saved before importance was stored: the middle of the 1-5 scale. */
+export const DEFAULT_IMPORTANCE = 3;
+
+/**
+ * Cap a combined deck fairly: lectures take turns, each giving its most
+ * important remaining card, until `max` are picked. Equally important cards
+ * take turns by topic. Returns the picked cards in their ORIGINAL order.
+ */
+export function pickFairly<T extends { lecture: number; topic: string; importance: number }>(cards: T[], max: number): T[] {
+  if (cards.length <= max) return cards;
+  const lectures = new Map<number, { i: number; importance: number; nthInTopic: number }[]>();
+  const seenInTopic = new Map<string, number>();
+  cards.forEach((c, i) => {
+    const key = `${c.lecture}|${c.topic}|${c.importance}`;
+    const nthInTopic = seenInTopic.get(key) ?? 0;
+    seenInTopic.set(key, nthInTopic + 1);
+    const queue = lectures.get(c.lecture) ?? [];
+    queue.push({ i, importance: c.importance, nthInTopic });
+    lectures.set(c.lecture, queue);
+  });
+  const queues = [...lectures.values()].map((q) => q.sort((a, b) => b.importance - a.importance || a.nthInTopic - b.nthInTopic || a.i - b.i));
+  const picked: number[] = [];
+  for (let round = 0; picked.length < max; round++) {
+    for (const q of queues) if (q[round] && picked.length < max) picked.push(q[round].i);
+  }
+  return picked.sort((a, b) => a - b).map((i) => cards[i]);
+}
+
 /**
  * Cap to `max`, preferring important cards, then sort by topic (topics in the
  * order they first appear in the slides) and slide number.

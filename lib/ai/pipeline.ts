@@ -141,7 +141,7 @@ export async function runPipeline(opts: {
   store: VectorStore;
   onProgress: Progress;
   options?: DeckOptions;
-}): Promise<{ cards: Omit<Card, "id">[]; model: string }> {
+}): Promise<{ cards: (Omit<Card, "id"> & { importance: number })[]; model: string }> {
   const { title, store, onProgress } = opts;
   const options: DeckOptions = opts.options ?? { style: "full", cloze: false };
   const limits = STYLE_LIMITS[options.style];
@@ -206,7 +206,7 @@ export async function runPipeline(opts: {
   }
   const sorted = capAndSort(drafts, limits.cards);
   return {
-    cards: sorted.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position })),
+    cards: sorted.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position, importance: c.importance })),
     model,
   };
 }

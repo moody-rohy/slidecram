@@ -76,10 +76,25 @@ export async function matchChunks(deckId: string, embedding: number[], count = 4
   return (data as { page: number; content: string; similarity: number }[]).map((r) => ({ page: r.page, content: r.content, similarity: r.similarity }));
 }
 
-export async function insertCards(deckId: string, cards: Omit<Card, "id">[]) {
+export type NewCard = Omit<Card, "id"> & { importance?: number | null };
+
+/** PostgREST's errors for a column that doesn't exist (yet), when writing and when reading. */
+const isMissingColumn = (error: { code?: string }) => error.code === "PGRST204" || error.code === "42703";
+
+export async function insertCards(deckId: string, cards: NewCard[]) {
   const rows = cards.map((c) => ({ deck_id: deckId, front: c.front, back: c.back, topic: c.topic, kind: c.kind, source_page: c.sourcePage, position: c.position }));
-  const { error } = await db().from("cards").insert(rows);
+  let { error } = await db().from("cards").insert(rows.map((r, i) => ({ ...r, importance: cards[i].importance ?? null })));
+  // The 20261223000000_card_importance migration may not have run yet: save the cards without it.
+  if (error && isMissingColumn(error)) ({ error } = await db().from("cards").insert(rows));
   if (error) throw error;
+}
+
+/** Importance (1-5) by card id. Cards made before it was stored are left out. */
+export async function getImportance(deckId: string): Promise<Map<string, number>> {
+  const { data, error } = await db().from("cards").select("id,importance").eq("deck_id", deckId);
+  if (error && isMissingColumn(error)) return new Map();
+  if (error) throw error;
+  return new Map((data as { id: string; importance: number | null }[]).flatMap((r) => (r.importance == null ? [] : [[r.id, r.importance] as const])));
 }
 
 export async function getDeck(id: string): Promise<Deck | null> {

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { MergeRequestSchema } from "@/lib/ai/schemas";
 import { embed, AiError } from "@/lib/ai/gemini";
-import { dedupeByEmbedding, dropExactDuplicates } from "@/lib/ai/dedupe";
+import { DEFAULT_IMPORTANCE, dedupeByEmbedding, dropExactDuplicates, pickFairly } from "@/lib/ai/dedupe";
 import { promptVersions } from "@/lib/prompts";
-import { createDeck, deleteDeck, getChunkRows, getDeck, insertCards, insertChunkRows, newEditToken } from "@/lib/db";
+import { createDeck, deleteDeck, getChunkRows, getDeck, getImportance, insertCards, insertChunkRows, newEditToken } from "@/lib/db";
 import { consumeDaily, type LimitResult } from "@/lib/limits";
 import { jsonError } from "@/lib/http";
 
@@ -18,7 +18,8 @@ const short = (title: string, n = 22) => (title.length > n ? `${title.slice(0, n
  * POST /api/decks/merge  { ids: [deckId, …] }
  * Builds one revision deck from several lectures: copies their cards and RAG
  * chunks (so "regenerate" still works), labels topics by lecture, and removes
- * near-duplicate cards across lectures. Counts as one deck for the daily limit.
+ * near-duplicate cards across lectures. If there are too many cards, every
+ * lecture keeps a fair share. Counts as one deck for the daily limit.
  */
 export async function POST(req: Request) {
   const parsed = MergeRequestSchema.safeParse(await req.json().catch(() => null));
@@ -39,22 +40,27 @@ export async function POST(req: Request) {
   let newId: string | null = null;
   try {
     // Lecture-labelled cards, in lecture order.
-    let cards = decks.flatMap((d) =>
+    const importance = await Promise.all(decks.map((d) => getImportance(d.id)));
+    let cards = decks.flatMap((d, lecture) =>
       d.cards.map((c) => ({
         front: c.front,
         back: c.back,
         kind: c.kind,
         sourcePage: c.sourcePage,
         topic: `${short(d.title)}: ${c.topic}`.slice(0, 60),
-        importance: 1,
+        lecture,
+        savedImportance: importance[lecture].get(c.id) ?? null,
+        importance: importance[lecture].get(c.id) ?? DEFAULT_IMPORTANCE,
       })),
     );
     cards = dropExactDuplicates(cards);
     if (cards.length > 1) {
       const vecs = await embed(cards.map((c) => `${c.front}: ${c.back}`), "SEMANTIC_SIMILARITY");
-      cards = dedupeByEmbedding(cards, vecs, () => 1);
+      cards = dedupeByEmbedding(cards, vecs, (c) => c.importance);
     }
-    cards = cards.slice(0, MAX_MERGED_CARDS);
+    const unique = cards.length;
+    cards = pickFairly(cards, MAX_MERGED_CARDS);
+    const leftOut = unique - cards.length;
 
     const title = `Exam deck: ${decks.map((d) => short(d.title, 30)).join(" + ")}`.slice(0, 120);
     const editToken = newEditToken();
@@ -66,9 +72,9 @@ export async function POST(req: Request) {
     await insertChunkRows(id, rows);
     await insertCards(
       id,
-      cards.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position })),
+      cards.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position, importance: c.savedImportance })),
     );
-    return NextResponse.json({ deckId: id, editToken, title, cardCount: cards.length });
+    return NextResponse.json({ deckId: id, editToken, title, cardCount: cards.length, leftOut });
   } catch (err) {
     if (newId) await deleteDeck(newId).catch(() => {});
     await limit.refund();

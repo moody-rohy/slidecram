@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { deviceHeaders } from "@/lib/client/deviceId";
 import { forgetDeck, listMyDecks, rememberDeck, type SavedDeck } from "@/lib/client/myDecks";
+import { saveDeckNote } from "@/lib/client/deckNote";
 import { freshExpiry } from "@/lib/deckExpiry";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { loadDeckSrs } from "@/lib/client/srsStore";
@@ -38,6 +39,11 @@ export function MyDecks() {
         createdAt: new Date().toISOString(),
         expiresAt: freshExpiry(),
       });
+      if (body.leftOut > 0)
+        saveDeckNote(
+          body.deckId,
+          `Combined decks hold up to ${body.cardCount} cards, so ${body.leftOut} ${body.leftOut === 1 ? "card was" : "cards were"} left out. Every lecture kept a fair share.`,
+        );
       router.push(`/deck/${body.deckId}`);
     } catch (e) {
       setMergeError(e instanceof Error ? e.message : "Couldn't combine those decks.");
@@ -145,7 +151,7 @@ export function MyDecks() {
       {selecting && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5 shadow-tile">
           <p className="text-sm text-muted">
-            Pick the lectures for your exam. Cards are labelled by lecture and duplicates across lectures are removed. Counts as one deck.
+            Pick the lectures for your exam. Cards are labelled by lecture and duplicates across lectures are removed. Holds up to 150 cards, shared fairly between lectures. Counts as one deck.
           </p>
           <button
             type="button"

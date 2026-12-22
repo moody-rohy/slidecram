@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
+import { clearDeckNote, getDeckNote } from "@/lib/client/deckNote";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
 import { useKeepAlive } from "@/lib/client/useKeepAlive";
@@ -15,6 +16,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   const [topic, setTopic] = useState<string>("all");
   const [token, setToken] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ msg: string; undo?: () => void } | null>(null);
+  const [madeNote, setMadeNote] = useState<string | null>(null);
   // Deletes wait a few seconds so they can be undone (forgiveness over confirm dialogs).
   const pendingDeletes = useRef(new Map<string, { card: Card; index: number; timer: ReturnType<typeof setTimeout> }>());
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -33,6 +35,8 @@ export function DeckView({ deck }: { deck: Deck }) {
     // The creator's decks show up in "Your decks" on the homepage (also backfills older decks).
     if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: deck.cards.length, createdAt: deck.createdAt, expiresAt });
   }, [deck.id, deck.isExample, deck.title, deck.cards.length, deck.createdAt, expiresAt]);
+
+  useEffect(() => setMadeNote(getDeckNote(deck.id)), [deck.id]);
 
   const topics = useMemo(() => {
     const counts = new Map<string, number>();
@@ -172,6 +176,22 @@ export function DeckView({ deck }: { deck: Deck }) {
           )}
         </div>
       </div>
+
+      {madeNote && (
+        <div role="status" className="mt-6 flex items-start justify-between gap-4 rounded-3xl bg-accent-soft p-5 text-sm">
+          <p>{madeNote}</p>
+          <button
+            type="button"
+            onClick={() => {
+              clearDeckNote(deck.id);
+              setMadeNote(null);
+            }}
+            className="shrink-0 font-medium text-accent hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <section aria-labelledby="study-h" className="mt-6 rounded-3xl bg-surface p-5 shadow-tile sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
