@@ -31,7 +31,7 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 - **Works offline and installs as an app** (PWA): decks you've opened can be studied with no signal.
 - **Share links with previews:** deck links show a rich preview (title, card count, a sample card) in WhatsApp, Telegram and other link previews. Share links are view-only; the creator keeps a private edit link.
 - **Three exports:** import text (`term[definition|…`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV.
-- **Built for a free tier:** 5 decks per IP per day, streamed progress, model fallback, clear errors. Decks auto-delete after 30 days.
+- **Built for a free tier:** 5 decks per IP per day, streamed progress, model fallback, clear errors. Decks stay while you use them; unused ones auto-delete within 90 days.
 
 ## Architecture
 
@@ -99,7 +99,7 @@ The brief specified `gemini-2.5-flash` and `text-embedding-004`. When I checked 
 ```
 app/                  Pages (/, /deck/[id], /about) and API routes
   api/generate/       Streaming pipeline endpoint (NDJSON progress events)
-  api/decks/[id]/     Read deck; edit/delete/regenerate cards (edit-token protected)
+  api/decks/[id]/     Read deck; keep it alive while used (touch); edit/delete/regenerate cards (edit-token protected)
 components/           UploadBox, DeckView, CardItem, StudyView, ThemeToggle
 lib/ai/               Gemini wrapper, pipeline, regenerate, Zod schemas, de-duplication
 lib/pdf/              Text extraction, admin-slide filter, chunking
@@ -127,7 +127,7 @@ npm install
 cp .env.example .env.local     # then fill in the values
 ```
 
-Create the database: in Supabase open **SQL Editor**, paste and run `supabase/migrations/20261201000000_init.sql`, then `20261201000100_cron_cleanup.sql`. (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
+Create the database: in Supabase open **SQL Editor**, paste and run `supabase/migrations/20261201000000_init.sql`, then `20261201000100_cron_cleanup.sql`, then `20261222000000_keep_used_decks.sql`. (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.)
 
 ```bash
 npm run dev          # http://localhost:3000
@@ -140,7 +140,7 @@ npm run example      # regenerate the homepage example deck from the sample PDF
 ## Privacy
 
 - **PDFs are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
-- Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically after 30 days** (pg_cron daily, plus a cleanup after each new deck).
+- Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically once unused** (pg_cron daily, plus a cleanup after each new deck). New decks last 90 days; opening a deck or studying it when less than 60 days remain resets it to 90, so a deck in use is never deleted and an unused one goes 60 to 90 days after its last visit.
 - No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses are only used for the daily limit and are stored as salted SHA-256 hashes, deleted after two days.
 - "Your decks" on the homepage is stored in the browser's localStorage only.
 - Share links are view-only. Editing needs a private token that stays in the creator's browser.

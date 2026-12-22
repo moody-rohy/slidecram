@@ -7,6 +7,7 @@ import { answerMemorize, buildTest, memorizeScore, shuffle, startMemorize, type 
 import { dayKey, nextDue, recordAnswer, reviewQueue, type DeckSrs } from "@/lib/study/srs";
 import { loadDeckSrs, saveDeckSrs } from "@/lib/client/srsStore";
 import { rememberDeck } from "@/lib/client/myDecks";
+import { useKeepAlive } from "@/lib/client/useKeepAlive";
 
 type Mode = "cards" | "memorize" | "review" | "test";
 const MODES: { id: Mode; label: string; hint: string }[] = [
@@ -32,7 +33,7 @@ export function StudyView({
   cards: allCards,
   initialMode = "cards",
   createdAt,
-  expiresAt,
+  expiresAt: initialExpiresAt,
 }: {
   deckId: string;
   title: string;
@@ -41,6 +42,7 @@ export function StudyView({
   createdAt: string;
   expiresAt: string | null;
 }) {
+  const expiresAt = useKeepAlive(deckId, initialExpiresAt);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [topic, setTopic] = useState("all");
   const [shuffled, setShuffled] = useState(false);

@@ -13,7 +13,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const deck = id === "example" ? getExampleDeck() : await getDeck(id).catch(() => null);
   if (!deck) {
-    return new ImageResponse(<OgFrame eyebrow="SlideCram" title="This deck has expired." subtitle="Decks are deleted after 30 days. Make a new one in a minute." />, { ...size, fonts: await ogFonts() });
+    return new ImageResponse(<OgFrame eyebrow="SlideCram" title="This deck has expired." subtitle="Unused decks are deleted within 90 days. Make a new one in a minute." />, { ...size, fonts: await ogFonts() });
   }
   // A short, self-contained card reads best at thumbnail size.
   const sample = [...deck.cards].sort((a, b) => a.front.length + a.back.length - (b.front.length + b.back.length))[Math.floor(deck.cards.length / 3)] ?? deck.cards[0];

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { forgetDeck, listMyDecks, rememberDeck, type SavedDeck } from "@/lib/client/myDecks";
+import { freshExpiry } from "@/lib/deckExpiry";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { loadDeckSrs } from "@/lib/client/srsStore";
 import { dayKey, dueCount } from "@/lib/study/srs";
@@ -34,7 +35,7 @@ export function MyDecks() {
         title: body.title,
         cardCount: body.cardCount,
         createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+        expiresAt: freshExpiry(),
       });
       router.push(`/deck/${body.deckId}`);
     } catch (e) {
@@ -117,7 +118,7 @@ export function MyDecks() {
               </Link>
               <p className="text-sm text-muted">
                 {d.cardCount} cards, made {fmt(d.createdAt)}
-                {d.expiresAt ? `, deleted ${fmt(d.expiresAt)}` : ""}
+                {d.expiresAt ? `, kept until ${fmt(d.expiresAt)}` : ""}
               </p>
             </div>
             <div className={`flex items-center gap-2 ${selecting ? "hidden" : ""}`}>
