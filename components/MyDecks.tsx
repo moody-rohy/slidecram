@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { deviceHeaders } from "@/lib/client/deviceId";
 import { forgetDeck, listMyDecks, rememberDeck, type SavedDeck } from "@/lib/client/myDecks";
 import { freshExpiry } from "@/lib/deckExpiry";
 import { saveEditToken } from "@/lib/client/editTokens";
@@ -26,7 +27,7 @@ export function MyDecks() {
     setMerging(true);
     setMergeError(null);
     try {
-      const res = await fetch("/api/decks/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked }) });
+      const res = await fetch("/api/decks/merge", { method: "POST", headers: { "Content-Type": "application/json", ...deviceHeaders() }, body: JSON.stringify({ ids: picked }) });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error?.message ?? "Couldn't combine those decks.");
       saveEditToken(body.deckId, body.editToken);

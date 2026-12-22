@@ -5,20 +5,17 @@ import { PipelineError, runPipeline, type VectorStore } from "@/lib/ai/pipeline"
 import { AiError } from "@/lib/ai/gemini";
 import { promptVersions } from "@/lib/prompts";
 import {
-  DAILY_DECK_LIMIT,
-  consumeRateLimit,
   createDeck,
   deleteDeck,
   deleteExpired,
-  hashIp,
   insertCards,
   insertChunks,
   matchChunks,
   newEditToken,
-  refundRateLimit,
   setDeckModel,
 } from "@/lib/db";
-import { clientIp, jsonError } from "@/lib/http";
+import { consumeDaily, type LimitResult } from "@/lib/limits";
+import { jsonError } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // seconds; the whole pipeline usually takes 30-90 s
@@ -40,15 +37,15 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(400, "bad-request", "The extracted slide text was invalid or too large.");
   const { title, pages, totalPages, style, cloze } = parsed.data;
 
-  const ipHash = hashIp(clientIp(req));
+  let limit: LimitResult;
   try {
-    if (!(await consumeRateLimit(ipHash))) {
-      return jsonError(429, "rate-limit", `You've made ${DAILY_DECK_LIMIT} decks today, which is the daily limit for this free app. It resets at midnight (UTC). Your existing decks are still available from their links.`);
-    }
+    limit = await consumeDaily(req, "deck");
   } catch (err) {
     console.error("rate limit / database error", err);
     return jsonError(503, "db", "The database is unavailable right now. Please try again shortly.");
   }
+  if (!limit.ok) return jsonError(429, limit.code, limit.message);
+  const { refund } = limit;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -70,7 +67,7 @@ export async function POST(req: Request) {
         send({ type: "done", deckId: id, editToken, cardCount: cards.length });
       } catch (err) {
         if (deckId) await deleteDeck(deckId).catch(() => {});
-        await refundRateLimit(ipHash).catch(() => {});
+        await refund();
         const code = err instanceof AiError || err instanceof PipelineError ? err.code : "internal";
         const message = err instanceof AiError || err instanceof PipelineError ? err.message : "Something went wrong while generating your deck. Please try again.";
         if (code === "internal") console.error("generate failed", err);

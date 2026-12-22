@@ -1,6 +1,6 @@
 /**
  * A tiny in-memory stand-in for the parts of supabase-js that lib/db uses on
- * the decks and cards tables. Good enough to test our own logic, not Postgres.
+ * the decks and cards tables and the rate-limit functions. Good enough to test our own logic, not Postgres.
  */
 type Row = Record<string, unknown>;
 type Filter = (r: Row) => boolean;
@@ -10,6 +10,7 @@ let nextId = 1;
 
 export function resetTables() {
   for (const name of Object.keys(tables)) tables[name] = [];
+  counters.clear();
 }
 
 /** Same job as the delete_expired() SQL function. */
@@ -89,4 +90,17 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   }
 }
 
-export const createClient = () => ({ from: (table: string) => new Query(table) });
+/** Daily counters by key, behaving like the rate-limit SQL functions (which count rejected tries too). */
+export const counters = new Map<string, number>();
+
+async function rpc(name: string, args: { p_ip_hash?: string; p_limit?: number } = {}) {
+  const key = args.p_ip_hash ?? "";
+  if (name === "consume_rate_limit") {
+    counters.set(key, (counters.get(key) ?? 0) + 1);
+    return { data: counters.get(key)! <= args.p_limit!, error: null };
+  }
+  if (name === "refund_rate_limit" && counters.has(key)) counters.set(key, Math.max(0, counters.get(key)! - 1));
+  return { data: null, error: null };
+}
+
+export const createClient = () => ({ from: (table: string) => new Query(table), rpc });

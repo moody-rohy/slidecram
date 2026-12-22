@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { DeckStyle, ProgressEvent } from "@/lib/types";
 import { MAX_BYTES, PdfError, PDF_ERRORS } from "@/lib/pdf/extract";
 import { readPdfForUpload } from "@/lib/pdf/browser";
+import { deviceHeaders } from "@/lib/client/deviceId";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
 import { freshExpiry } from "@/lib/deckExpiry";
@@ -45,7 +46,7 @@ export function UploadBox() {
 
       const res = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
         body: JSON.stringify({ title, totalPages, style, cloze, pages: pages.map((p) => ({ page: p.page, text: p.text.slice(0, 20_000) })) }),
       });
       if (!res.ok || !res.body) {

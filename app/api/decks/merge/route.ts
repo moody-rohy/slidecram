@@ -3,8 +3,9 @@ import { MergeRequestSchema } from "@/lib/ai/schemas";
 import { embed, AiError } from "@/lib/ai/gemini";
 import { dedupeByEmbedding, dropExactDuplicates } from "@/lib/ai/dedupe";
 import { promptVersions } from "@/lib/prompts";
-import { consumeRateLimit, createDeck, deleteDeck, getChunkRows, getDeck, hashIp, insertCards, insertChunkRows, newEditToken, refundRateLimit } from "@/lib/db";
-import { clientIp, jsonError } from "@/lib/http";
+import { createDeck, deleteDeck, getChunkRows, getDeck, insertCards, insertChunkRows, newEditToken } from "@/lib/db";
+import { consumeDaily, type LimitResult } from "@/lib/limits";
+import { jsonError } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -27,12 +28,13 @@ export async function POST(req: Request) {
   const decks = (await Promise.all(ids.map((id) => getDeck(id).catch(() => null)))).filter((d) => d && !d.isExample) as NonNullable<Awaited<ReturnType<typeof getDeck>>>[];
   if (decks.length < 2) return jsonError(404, "not-found", "Some of those decks have expired or no longer exist.");
 
-  const ipHash = hashIp(clientIp(req));
+  let limit: LimitResult;
   try {
-    if (!(await consumeRateLimit(ipHash))) return jsonError(429, "rate-limit", "You've reached today's limit of 5 new decks. Combining counts as one. Try again tomorrow.");
+    limit = await consumeDaily(req, "deck");
   } catch {
     return jsonError(503, "db", "The database is unavailable right now. Please try again shortly.");
   }
+  if (!limit.ok) return jsonError(429, limit.code, `${limit.message} Combining counts as making one deck.`);
 
   let newId: string | null = null;
   try {
@@ -69,7 +71,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ deckId: id, editToken, title, cardCount: cards.length });
   } catch (err) {
     if (newId) await deleteDeck(newId).catch(() => {});
-    await refundRateLimit(ipHash).catch(() => {});
+    await limit.refund();
     if (err instanceof AiError) return jsonError(err.code === "quota" ? 429 : 502, err.code, err.message);
     console.error("merge failed", err);
     return jsonError(500, "internal", "Couldn't combine those decks. Please try again.");

@@ -31,7 +31,7 @@ I originally studied with Cram.com. When Cram shut down on 9 November 2026, I re
 - **Works offline and installs as an app** (PWA): decks you've opened can be studied with no signal.
 - **Share links with previews:** deck links show a rich preview (title, card count, a sample card) in WhatsApp, Telegram and other link previews. Share links are view-only; the creator keeps a private edit link.
 - **Three exports:** import text (`term[definition|…`, works in Quizlet with custom separators), Anki (tab-separated `.txt` with topic tags), CSV.
-- **Built for a free tier:** 5 decks per IP per day, streamed progress, model fallback, clear errors. Decks stay while you use them; unused ones auto-delete within 90 days.
+- **Built for a free tier:** 5 decks a day per device (with higher caps per network and overall), streamed progress, model fallback, clear errors. Decks stay while you use them; unused ones auto-delete within 90 days.
 
 ## Architecture
 
@@ -103,7 +103,8 @@ app/                  Pages (/, /deck/[id], /about) and API routes
 components/           UploadBox, DeckView, CardItem, StudyView, ThemeToggle
 lib/ai/               Gemini wrapper, pipeline, regenerate, Zod schemas, de-duplication
 lib/pdf/              Text extraction, admin-slide filter, chunking
-lib/db/               Supabase data access, rate limiting
+lib/db/               Supabase data access
+lib/limits.ts         Daily limits: per device, per network and overall
 lib/export/           Import-text, Anki and CSV exporters
 lib/study/            Study logic: memorize rounds, multiple choice, spaced repetition (srs.ts), swipe physics (gesture.ts)
 lib/client/           Browser storage: your decks, edit tokens, spaced-repetition progress
@@ -141,7 +142,7 @@ npm run example      # regenerate the homepage example deck from the sample PDF
 
 - **PDFs are never uploaded or stored.** Text is extracted in the browser; only the slide text is sent to the server. (This also sidesteps Vercel's 4.5 MB request limit, so 25 MB decks work.)
 - Slide text is sent to the Google Gemini API to generate cards. Extracted chunks, their embeddings and the cards are stored in Supabase and **deleted automatically once unused** (pg_cron daily, plus a cleanup after each new deck). New decks last 90 days; opening a deck or studying it when less than 60 days remain resets it to 90, so a deck in use is never deleted and an unused one goes 60 to 90 days after its last visit.
-- No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses are only used for the daily limit and are stored as salted SHA-256 hashes, deleted after two days.
+- No accounts. Page views are counted with Vercel Web Analytics (anonymous, no cookies; the URL hash is stripped so private edit links are never sent). IP addresses and a random device ID (made by the browser, kept in localStorage, sent only when making or combining decks) are only used for the daily limits and are stored as salted SHA-256 hashes, deleted after two days.
 - "Your decks" on the homepage is stored in the browser's localStorage only.
 - Share links are view-only. Editing needs a private token that stays in the creator's browser.
 
@@ -149,7 +150,7 @@ npm run example      # regenerate the homepage example deck from the sample PDF
 
 <!-- Edit these to be in your own words. -->
 - Grounding matters more than prompt wording: letting the model return `null`, and automatically dropping cards that cite slides it never saw, cut invented content far more than adding "don't hallucinate" to the prompt.
-- Designing for a free tier changes the architecture: batching concepts per call, retrying on rate limits, falling back across models, and rate-limiting per IP were as important as the AI itself.
+- Designing for a free tier changes the architecture: batching concepts per call, retrying on rate limits, falling back across models, and rate limiting were as important as the AI itself.
 - Real deployment constraints shape the design: Vercel's 4.5 MB request limit pushed PDF parsing into the browser, which turned out to be better for privacy too.
 - Exporters need tests: the `[` and `|` import separators, Anki's tab and HTML handling, and CSV quoting each break imports in different ways.
 - Don't depend on one platform: Cram.com shut down while I was building this, so I moved its study modes into SlideCram and kept the exports open (Anki, Quizlet, CSV).
