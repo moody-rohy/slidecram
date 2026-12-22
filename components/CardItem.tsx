@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { isAddedByHand, sourceLabel } from "@/lib/cardSource";
 import type { Card } from "@/lib/types";
+import { SlideTextButton } from "./SlideTextButton";
 
 const KIND_LABEL: Record<Card["kind"], string> = {
   definition: "Definition",
@@ -16,6 +17,8 @@ const KIND_LABEL: Record<Card["kind"], string> = {
 };
 
 type Props = {
+  /** Null when the deck has no stored slide text (the example deck). */
+  deckId: string | null;
   card: Card;
   canEdit: boolean;
   onSave: (id: string, patch: { front: string; back: string }) => Promise<void>;
@@ -23,7 +26,7 @@ type Props = {
   onRegenerate: (id: string) => Promise<void>;
 };
 
-export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Props) {
+export function CardItem({ deckId, card, canEdit, onSave, onDelete, onRegenerate }: Props) {
   const [editing, setEditing] = useState(false);
   const [front, setFront] = useState(card.front);
   const [back, setBack] = useState(card.back);
@@ -51,9 +54,20 @@ export function CardItem({ card, canEdit, onSave, onDelete, onRegenerate }: Prop
         <span className="truncate">
           {card.topic} · {KIND_LABEL[card.kind] ?? card.kind}
         </span>
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent" title={isAddedByHand(card) ? undefined : "Slide this card is based on"}>
-          {sourceLabel(card.sourcePage)}
-        </span>
+        {deckId && !isAddedByHand(card) ? (
+          <SlideTextButton
+            key={card.sourcePage}
+            deckId={deckId}
+            cardId={card.id}
+            page={card.sourcePage}
+            label={sourceLabel(card.sourcePage)}
+            className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent hover:underline"
+          />
+        ) : (
+          <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent" title={isAddedByHand(card) ? undefined : "Slide this card is based on"}>
+            {sourceLabel(card.sourcePage)}
+          </span>
+        )}
       </div>
 
       {editing ? (

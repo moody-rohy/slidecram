@@ -12,6 +12,7 @@ import { useDueCount } from "@/lib/client/srsStore";
 import { isAddedByHand } from "@/lib/cardSource";
 import { AddCard } from "./AddCard";
 import { CardItem } from "./CardItem";
+import { SlideTextButton } from "./SlideTextButton";
 
 export function DeckView({ deck }: { deck: Deck }) {
   const [cards, setCards] = useState<Card[]>(deck.cards);
@@ -282,7 +283,7 @@ export function DeckView({ deck }: { deck: Deck }) {
       {view === "grid" ? (
         <ul className="mt-6 grid gap-4 md:grid-cols-2">
           {visible.map((c) => (
-            <CardItem key={c.id} card={c} canEdit={canEdit} onSave={onSave} onDelete={onDelete} onRegenerate={onRegenerate} />
+            <CardItem key={c.id} deckId={deck.isExample ? null : deck.id} card={c} canEdit={canEdit} onSave={onSave} onDelete={onDelete} onRegenerate={onRegenerate} />
           ))}
         </ul>
       ) : (
@@ -300,7 +301,14 @@ export function DeckView({ deck }: { deck: Deck }) {
                 <tr key={c.id} className="align-top">
                   <th scope="row" className="px-4 py-3 font-semibold">{c.front}</th>
                   <td className="whitespace-pre-line px-4 py-3 leading-relaxed">{c.back}</td>
-                  <td className="px-4 py-3 text-right font-mono text-xs text-muted">{isAddedByHand(c) ? "Added by you" : c.sourcePage}</td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-muted">{isAddedByHand(c) ? (
+                      "Added by you"
+                    ) : deck.isExample ? (
+                      c.sourcePage
+                    ) : (
+                      <SlideTextButton key={c.sourcePage} deckId={deck.id} cardId={c.id} page={c.sourcePage} label={String(c.sourcePage)} className="px-2 text-accent hover:underline" />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
