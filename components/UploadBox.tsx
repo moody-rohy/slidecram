@@ -8,6 +8,7 @@ import { readPdfForUpload } from "@/lib/pdf/browser";
 import { deviceHeaders } from "@/lib/client/deviceId";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
+import { saveDeckNote } from "@/lib/client/deckNote";
 import { freshExpiry } from "@/lib/deckExpiry";
 
 type Status =
@@ -79,6 +80,11 @@ export function UploadBox() {
               createdAt: new Date().toISOString(),
               expiresAt: freshExpiry(),
             });
+            if (event.skippedConcepts > 0)
+              saveDeckNote(
+                event.deckId,
+                `${event.skippedConcepts} ${event.skippedConcepts === 1 ? "concept has" : "concepts have"} no cards because the AI had a problem. To cover everything, make the deck again later.`,
+              );
             setStatus({ kind: "working", message: `Done! ${event.cardCount} cards. Opening your deck…` });
             router.push(`/deck/${event.deckId}`);
             return;

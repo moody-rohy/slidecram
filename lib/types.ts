@@ -58,7 +58,7 @@ export interface Concept {
 /** Events streamed from /api/generate as newline-delimited JSON. */
 export type ProgressEvent =
   | { type: "progress"; stage: "reading" | "embedding" | "concepts" | "cards" | "polishing" | "saving"; message: string; done?: number; total?: number }
-  | { type: "done"; deckId: string; editToken: string; cardCount: number }
+  | { type: "done"; deckId: string; editToken: string; cardCount: number; /** Concepts left without cards because the AI failed twice. */ skippedConcepts: number }
   | { type: "error"; code: string; message: string };
 
 export type DeckStyle = "quick" | "full";

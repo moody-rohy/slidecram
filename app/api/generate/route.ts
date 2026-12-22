@@ -60,11 +60,11 @@ export async function POST(req: Request) {
           add: (chunks, embeddings) => insertChunks(id, chunks, embeddings),
           match: (embedding, k) => matchChunks(id, embedding, k),
         };
-        const { cards, model } = await runPipeline({ title, pages, store, onProgress: send, options: { style, cloze } });
+        const { cards, model, skippedConcepts } = await runPipeline({ title, pages, store, onProgress: send, options: { style, cloze } });
         send({ type: "progress", stage: "saving", message: "Saving your deck…" });
         await insertCards(id, cards);
         await setDeckModel(id, model);
-        send({ type: "done", deckId: id, editToken, cardCount: cards.length });
+        send({ type: "done", deckId: id, editToken, cardCount: cards.length, skippedConcepts });
       } catch (err) {
         if (deckId) await deleteDeck(deckId).catch(() => {});
         await refund();
