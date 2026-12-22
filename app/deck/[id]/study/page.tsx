@@ -29,7 +29,7 @@ export default async function StudyPage({ params, searchParams }: Props) {
       initialMode={initialMode}
       createdAt={deck.createdAt}
       expiresAt={deck.expiresAt}
-      cards={deck.cards.map((c) => ({ id: c.id, front: c.front, back: c.back, topic: c.topic, sourcePage: c.sourcePage }))}
+      cards={deck.cards.map((c) => ({ id: c.id, front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage }))}
     />
   );
 }

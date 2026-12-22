@@ -8,12 +8,14 @@
  * - Test: multiple-choice questions whose wrong options are other cards'
  *   answers from the same deck.
  */
+import type { CardKind } from "@/lib/types";
 
 export interface StudyCard {
   id: string;
   front: string;
   back: string;
   topic: string;
+  kind: CardKind;
   sourcePage: number;
 }
 
@@ -78,25 +80,37 @@ export interface TestQuestion {
   prompt: string;
   options: string[];
   answerIndex: number;
+  /** Fill-in-the-blank: the options complete the sentence instead of defining a term. */
+  cloze: boolean;
 }
+
+const sameAnswer = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * Build multiple-choice questions: the correct back plus up to 3 distinct
  * backs from other cards, preferring cards from the same topic (harder,
  * more exam-like distractors).
+ *
+ * Fill-in-the-blank answers are a word or two and other answers are whole
+ * sentences, so the two are never mixed: the odd one out would give the answer
+ * away. A card with no fair wrong option is skipped and another takes its place.
  */
 export function buildTest(cards: StudyCard[], count: number, random: () => number = Math.random): TestQuestion[] {
-  const picked = shuffle(cards, random).slice(0, Math.min(count, cards.length));
-  return picked.map((card) => {
-    const others = cards.filter((c) => c.id !== card.id && c.back.trim() !== card.back.trim());
+  const questions: TestQuestion[] = [];
+  for (const card of shuffle(cards, random)) {
+    if (questions.length >= count) break;
+    const cloze = card.kind === "cloze";
+    const others = cards.filter((c) => c.id !== card.id && (c.kind === "cloze") === cloze);
     const sameTopic = shuffle(others.filter((c) => c.topic === card.topic), random);
     const otherTopic = shuffle(others.filter((c) => c.topic !== card.topic), random);
-    const distractors: string[] = [];
+    const answers = [card.back];
     for (const c of [...sameTopic, ...otherTopic]) {
-      if (distractors.length >= 3) break;
-      if (!distractors.includes(c.back)) distractors.push(c.back);
+      if (answers.length >= 4) break;
+      if (!answers.some((a) => sameAnswer(a, c.back))) answers.push(c.back);
     }
-    const options = shuffle([card.back, ...distractors], random);
-    return { cardId: card.id, prompt: card.front, options, answerIndex: options.indexOf(card.back) };
-  });
+    if (answers.length < 2) continue;
+    const options = shuffle(answers, random);
+    questions.push({ cardId: card.id, prompt: card.front, options, answerIndex: options.indexOf(card.back), cloze });
+  }
+  return questions;
 }

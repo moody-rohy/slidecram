@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { answerMemorize, buildTest, memorizeScore, rng, shuffle, startMemorize, type StudyCard } from "@/lib/study";
 
 const cards: StudyCard[] = [
-  { id: "a", front: "Stack", back: "LIFO", topic: "Linear", sourcePage: 3 },
-  { id: "b", front: "Queue", back: "FIFO", topic: "Linear", sourcePage: 4 },
-  { id: "c", front: "BST", back: "left < node < right", topic: "Trees", sourcePage: 9 },
-  { id: "d", front: "Leaf", back: "node with no children", topic: "Trees", sourcePage: 9 },
-  { id: "e", front: "Hash collision", back: "two keys, same index", topic: "Hashing", sourcePage: 7 },
+  { id: "a", front: "Stack", back: "LIFO", topic: "Linear", kind: "definition", sourcePage: 3 },
+  { id: "b", front: "Queue", back: "FIFO", topic: "Linear", kind: "definition", sourcePage: 4 },
+  { id: "c", front: "BST", back: "left < node < right", topic: "Trees", kind: "definition", sourcePage: 9 },
+  { id: "d", front: "Leaf", back: "node with no children", topic: "Trees", kind: "definition", sourcePage: 9 },
+  { id: "e", front: "Hash collision", back: "two keys, same index", topic: "Hashing", kind: "definition", sourcePage: 7 },
 ];
 
 describe("shuffle", () => {
@@ -80,5 +80,37 @@ describe("test mode", () => {
     const qs = buildTest(cards.slice(0, 2), 5, rng(1));
     expect(qs).toHaveLength(2);
     expect(qs[0].options).toHaveLength(2);
+  });
+
+  // Two-word blanks next to long definitions, in the same topic.
+  const blank = (id: string, back: string, topic = "Linear"): StudyCard => ({ id, front: `A ____ is sentence ${id}.`, back, topic, kind: "cloze", sourcePage: 1 });
+  const mixed = [...cards, blank("v", "circular queue"), blank("w", "linked list"), blank("x", "hash table", "Hashing"), blank("y", "leaf node", "Trees")];
+  const isBlank = (back: string) => mixed.find((c) => c.back === back)!.kind === "cloze";
+
+  it("never mixes fill-in-the-blank answers with other answers", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const qs = buildTest(mixed, 20, rng(seed));
+      expect(qs).toHaveLength(9);
+      for (const q of qs) {
+        expect(new Set(q.options.map(isBlank)).size).toBe(1);
+        expect(q.cloze).toBe(isBlank(q.options[q.answerIndex]));
+      }
+    }
+  });
+
+  it("skips a question with no fair wrong option, and fills its place", () => {
+    const oneBlank = [...cards, blank("v", "circular queue")];
+    for (let seed = 0; seed < 50; seed++) {
+      const qs = buildTest(oneBlank, 5, rng(seed));
+      expect(qs).toHaveLength(5);
+      expect(qs.some((q) => q.cardId === "v")).toBe(false);
+    }
+    expect(buildTest([cards[0], blank("v", "circular queue")], 5, rng(1))).toEqual([]);
+  });
+
+  it("doesn't offer the same answer twice in different capitals or spacing", () => {
+    const qs = buildTest([blank("a", "Stack"), blank("b", " stack"), blank("c", "Queue"), blank("d", "queue ")], 5, rng(1));
+    expect(qs).toHaveLength(4);
+    for (const q of qs) expect(q.options).toHaveLength(2);
   });
 });
