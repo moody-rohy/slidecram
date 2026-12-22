@@ -9,6 +9,8 @@ import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
 import { useKeepAlive } from "@/lib/client/useKeepAlive";
 import { useDueCount } from "@/lib/client/srsStore";
+import { isAddedByHand } from "@/lib/cardSource";
+import { AddCard } from "./AddCard";
 import { CardItem } from "./CardItem";
 
 export function DeckView({ deck }: { deck: Deck }) {
@@ -33,8 +35,8 @@ export function DeckView({ deck }: { deck: Deck }) {
     const t = getEditToken(deck.id);
     setToken(t);
     // The creator's decks show up in "Your decks" on the homepage (also backfills older decks).
-    if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: deck.cards.length, createdAt: deck.createdAt, expiresAt });
-  }, [deck.id, deck.isExample, deck.title, deck.cards.length, deck.createdAt, expiresAt]);
+    if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: cards.length, createdAt: deck.createdAt, expiresAt });
+  }, [deck.id, deck.isExample, deck.title, cards.length, deck.createdAt, expiresAt]);
 
   useEffect(() => setMadeNote(getDeckNote(deck.id)), [deck.id]);
 
@@ -76,7 +78,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   }
 
   async function api(cardId: string, method: "PATCH" | "DELETE" | "POST", body?: object, suffix = ""): Promise<Card | null> {
-    const res = await fetch(`/api/decks/${deck.id}/cards/${cardId}${suffix}`, {
+    const res = await fetch(`/api/decks/${deck.id}/cards${cardId && `/${cardId}`}${suffix}`, {
       method,
       headers: { "Content-Type": "application/json", "x-edit-token": token ?? "" },
       body: body ? JSON.stringify(body) : undefined,
@@ -86,6 +88,11 @@ export function DeckView({ deck }: { deck: Deck }) {
     return data?.card ?? null;
   }
 
+  const onAdd = async (card: { front: string; back: string; topic?: string }) => {
+    const added = await api("", "POST", card);
+    if (added) setCards((cs) => [...cs, added]);
+    flash("Card added to the end of the deck");
+  };
   const onSave = async (id: string, patch: { front: string; back: string }) => {
     const updated = await api(id, "PATCH", patch);
     if (updated) setCards((cs) => cs.map((c) => (c.id === id ? updated : c)));
@@ -270,6 +277,8 @@ export function DeckView({ deck }: { deck: Deck }) {
         </div>
       </div>
 
+      {canEdit && <AddCard topics={topics.map(([t]) => t)} defaultTopic={topic === "all" ? "" : topic} onAdd={onAdd} />}
+
       {view === "grid" ? (
         <ul className="mt-6 grid gap-4 md:grid-cols-2">
           {visible.map((c) => (
@@ -283,7 +292,7 @@ export function DeckView({ deck }: { deck: Deck }) {
               <tr>
                 <th scope="col" className="w-[34%] px-4 py-2 font-medium">Term</th>
                 <th scope="col" className="px-4 py-2 font-medium">Definition</th>
-                <th scope="col" className="w-20 px-4 py-2 text-right font-medium">Slide</th>
+                <th scope="col" className="w-24 px-4 py-2 text-right font-medium">Slide</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -291,7 +300,7 @@ export function DeckView({ deck }: { deck: Deck }) {
                 <tr key={c.id} className="align-top">
                   <th scope="row" className="px-4 py-3 font-semibold">{c.front}</th>
                   <td className="whitespace-pre-line px-4 py-3 leading-relaxed">{c.back}</td>
-                  <td className="px-4 py-3 text-right font-mono text-xs text-muted">{c.sourcePage}</td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-muted">{isAddedByHand(c) ? "Added by you" : c.sourcePage}</td>
                 </tr>
               ))}
             </tbody>

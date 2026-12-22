@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SwipeCard, type SwipeHandle } from "./SwipeCard";
+import { sourceLabel } from "@/lib/cardSource";
 import { answerMemorize, buildTest, memorizeScore, shuffle, startMemorize, type MemorizeState, type StudyCard, type TestQuestion } from "@/lib/study";
 import { dayKey, nextDue, recordAnswer, reviewQueue, type DeckSrs } from "@/lib/study/srs";
 import { loadDeckSrs, saveDeckSrs } from "@/lib/client/srsStore";
@@ -178,7 +179,7 @@ function Face({ side, text, card, big, back }: { side: string; text: string; car
       <div className="flex items-center justify-between text-xs text-muted">
         <span className="font-medium uppercase tracking-wide">{side}</span>
         <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-medium">
-          {card.topic} · Slide {card.sourcePage}
+          {card.topic} · {sourceLabel(card.sourcePage)}
         </span>
       </div>
       <div className="flex flex-1 items-center justify-center py-6 text-center">
@@ -608,7 +609,7 @@ function Results({
               <li key={i} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-4">
                 <span className="font-medium">{r.front}</span>
                 <span className="text-muted">
-                  {r.back} <span className="whitespace-nowrap font-mono text-xs">· Slide {r.sourcePage}</span>
+                  {r.back} <span className="whitespace-nowrap font-mono text-xs">· {sourceLabel(r.sourcePage)}</span>
                 </span>
               </li>
             ))}
