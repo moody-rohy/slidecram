@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     },
   });
 
-  // Opportunistic cleanup of decks past their 30-day expiry (backup for pg_cron).
+  // Opportunistic cleanup of decks past their expiry (backup for pg_cron).
   after(() => deleteExpired().catch(() => {}));
 
   return new Response(stream, {

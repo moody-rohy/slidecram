@@ -7,6 +7,7 @@ import { MAX_BYTES, PdfError, PDF_ERRORS } from "@/lib/pdf/extract";
 import { readPdfForUpload } from "@/lib/pdf/browser";
 import { saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
+import { freshExpiry } from "@/lib/deckExpiry";
 
 type Status =
   | { kind: "idle" }
@@ -75,7 +76,7 @@ export function UploadBox() {
               title,
               cardCount: event.cardCount,
               createdAt: new Date().toISOString(),
-              expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+              expiresAt: freshExpiry(),
             });
             setStatus({ kind: "working", message: `Done! ${event.cardCount} cards. Opening your deck…` });
             router.push(`/deck/${event.deckId}`);
@@ -182,7 +183,7 @@ export function UploadBox() {
         </p>
       )}
 
-      <p className="mt-4 text-center text-sm text-muted">Your PDF never leaves your browser. Decks are deleted after 30 days.</p>
+      <p className="mt-4 text-center text-sm text-muted">Your PDF never leaves your browser. Decks you use are kept; unused ones are deleted within 90 days.</p>
     </div>
   );
 }

@@ -271,9 +271,9 @@ export default function Home() {
             Your PDF is read inside your browser. Only the slide text is sent to
             make the cards.
           </Fact>
-          <Fact title="Gone in 30 days">
-            Every deck, and the text it came from, is deleted automatically
-            after 30 days.
+          <Fact title="Gone when you stop">
+            A deck stays while you keep using it. Unused decks, and the text
+            they came from, are deleted within 90 days.
           </Fact>
           <Fact title="No account">
             No sign-up and no tracking cookies. Visits are counted anonymously.

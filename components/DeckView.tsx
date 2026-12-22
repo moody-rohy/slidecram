@@ -6,6 +6,7 @@ import type { Card, Deck } from "@/lib/types";
 import { EXPORTS, exportFileName, type ExportFormat } from "@/lib/export";
 import { getEditToken, saveEditToken } from "@/lib/client/editTokens";
 import { rememberDeck } from "@/lib/client/myDecks";
+import { useKeepAlive } from "@/lib/client/useKeepAlive";
 import { useDueCount } from "@/lib/client/srsStore";
 import { CardItem } from "./CardItem";
 
@@ -17,6 +18,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   // Deletes wait a few seconds so they can be undone (forgiveness over confirm dialogs).
   const pendingDeletes = useRef(new Map<string, { card: Card; index: number; timer: ReturnType<typeof setTimeout> }>());
   const [view, setView] = useState<"grid" | "list">("grid");
+  const expiresAt = useKeepAlive(deck.isExample ? "example" : deck.id, deck.expiresAt);
 
   // Pick up the edit token from localStorage, or from a private "#edit=" link.
   useEffect(() => {
@@ -29,8 +31,8 @@ export function DeckView({ deck }: { deck: Deck }) {
     const t = getEditToken(deck.id);
     setToken(t);
     // The creator's decks show up in "Your decks" on the homepage (also backfills older decks).
-    if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: deck.cards.length, createdAt: deck.createdAt, expiresAt: deck.expiresAt });
-  }, [deck.id, deck.isExample, deck.title, deck.cards.length, deck.createdAt, deck.expiresAt]);
+    if (t) rememberDeck({ id: deck.id, title: deck.title, cardCount: deck.cards.length, createdAt: deck.createdAt, expiresAt });
+  }, [deck.id, deck.isExample, deck.title, deck.cards.length, deck.createdAt, expiresAt]);
 
   const topics = useMemo(() => {
     const counts = new Map<string, number>();
@@ -138,7 +140,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   const due = useDueCount(deck.isExample ? "example" : deck.id, cards.length);
   const studyHref = (mode: string) => `/deck/${deck.isExample ? "example" : deck.id}/study${mode === "cards" ? "" : `?mode=${mode}`}`;
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/deck/${deck.id}` : "";
-  const expires = deck.expiresAt ? new Date(deck.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
+  const expires = expiresAt ? new Date(expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
@@ -148,7 +150,7 @@ export function DeckView({ deck }: { deck: Deck }) {
           <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{deck.title}</h1>
           <p className="mt-2 text-sm text-muted">
             {cards.length} cards from {deck.pageCount} slides
-            {expires && <> · deleted automatically on {expires}</>}
+            {expires && <> · kept until {expires}, longer if you keep using it</>}
             {!deck.isExample && !canEdit && <> · view only</>}
           </p>
         </div>

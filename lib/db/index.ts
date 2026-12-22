@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Card, CardKind, Chunk, Deck } from "@/lib/types";
+import { EXTEND_BELOW_DAYS, daysAfter, freshExpiry } from "@/lib/deckExpiry";
 
 /**
  * Data access. Server-only: uses the Supabase service-role key, which must
@@ -46,7 +47,7 @@ const toCard = (r: CardRow): Card => ({
 export async function createDeck(input: { title: string; pageCount: number; editToken: string; promptVersions: object }): Promise<string> {
   const { data, error } = await db()
     .from("decks")
-    .insert({ title: input.title, page_count: input.pageCount, edit_token_hash: sha256(input.editToken), prompt_versions: input.promptVersions })
+    .insert({ title: input.title, page_count: input.pageCount, edit_token_hash: sha256(input.editToken), prompt_versions: input.promptVersions, expires_at: freshExpiry() })
     .select("id")
     .single();
   if (error) throw error;
@@ -97,6 +98,24 @@ export async function getDeck(id: string): Promise<Deck | null> {
     isExample: deck.is_example,
     cards: (cards as CardRow[]).map(toCard),
   };
+}
+
+/** Extend a live deck that is getting old. Returns its expiry, or null if there is no such deck. */
+export async function touchDeck(id: string): Promise<{ expiresAt: string | null } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const now = Date.now();
+  // One conditional update: expired decks stay expired, and decks that never expire (null) don't match.
+  const { error } = await db()
+    .from("decks")
+    .update({ expires_at: freshExpiry(now) })
+    .eq("id", id)
+    .gt("expires_at", new Date(now).toISOString())
+    .lt("expires_at", daysAfter(now, EXTEND_BELOW_DAYS));
+  if (error) throw error;
+  const { data, error: readError } = await db().from("decks").select("expires_at").eq("id", id).maybeSingle();
+  if (readError) throw readError;
+  if (!data || (data.expires_at && new Date(data.expires_at).getTime() <= now)) return null;
+  return { expiresAt: data.expires_at };
 }
 
 export async function verifyEditToken(deckId: string, token: string | null): Promise<boolean> {
