@@ -25,6 +25,12 @@ export const STYLE_LIMITS = {
 export const TOP_K = 4;
 const CONCEPTS_PER_CALL = 5;
 const CONCURRENCY = 2;
+/**
+ * A failed batch is only tried again this early in the run. One call can take
+ * minutes when every model times out, and the server stops the run at 300 s,
+ * which would lose the whole deck instead of one batch.
+ */
+const RETRY_UNTIL_MS = 100_000;
 
 /** Where chunks live. Supabase/pgvector in production, in-memory for scripts. */
 export interface VectorStore {
@@ -105,7 +111,7 @@ async function writeCardsForBatch(title: string, batch: { concept: Concept; exce
     temperature: 0.4,
   });
   const parsed = CardsResponse.safeParse(data);
-  if (!parsed.success) return []; // a bad batch loses its cards, not the deck
+  if (!parsed.success) throw new AiError("invalid-output", "Card batch failed validation.");
 
   const byId = new Map(batch.map((b) => [b.concept.id, b]));
   const cards: DraftCard[] = [];
@@ -141,7 +147,8 @@ export async function runPipeline(opts: {
   store: VectorStore;
   onProgress: Progress;
   options?: DeckOptions;
-}): Promise<{ cards: (Omit<Card, "id"> & { importance: number })[]; model: string }> {
+}): Promise<{ cards: (Omit<Card, "id"> & { importance: number })[]; model: string; skippedConcepts: number }> {
+  const startedAt = Date.now();
   const { title, store, onProgress } = opts;
   const options: DeckOptions = opts.options ?? { style: "full", cloze: false };
   const limits = STYLE_LIMITS[options.style];
@@ -175,14 +182,19 @@ export async function runPipeline(opts: {
 
   let conceptsDone = 0;
   let cardsSoFar = 0;
+  let skippedConcepts = 0;
   onProgress({ type: "progress", stage: "cards", message: `Writing cards (0/${items.length} concepts)…`, done: 0, total: items.length });
   const results = await mapLimit(batches, CONCURRENCY, async (batch) => {
     let cards: DraftCard[] = [];
     try {
       cards = await writeCardsForBatch(title, batch, options.cloze);
     } catch (err) {
-      // Quota/config errors are fatal; anything else just skips this batch.
+      // Quota/config errors are fatal; anything else gets one more try, then
+      // loses this batch rather than the deck.
       if (err instanceof AiError && (err.code === "quota" || err.code === "config")) throw err;
+      const retried = Date.now() - startedAt < RETRY_UNTIL_MS ? await writeCardsForBatch(title, batch, options.cloze).catch(() => null) : null;
+      if (retried) cards = retried;
+      else skippedConcepts += batch.length;
     }
     conceptsDone += batch.length;
     cardsSoFar += cards.length;
@@ -199,6 +211,7 @@ export async function runPipeline(opts: {
   // 5. Quality pass
   onProgress({ type: "progress", stage: "polishing", message: "Removing duplicates and sorting…" });
   let drafts = dropExactDuplicates(results.flat());
+  if (drafts.length === 0 && skippedConcepts > 0) throw new AiError("upstream", "The AI service had a problem writing your cards. Please try again.");
   if (drafts.length === 0) throw new PipelineError("no-cards", "The slides didn't contain enough detail to write grounded flashcards.");
   if (drafts.length > 1) {
     const vecs = await embed(drafts.map((c) => `${c.front}: ${c.back}`), "SEMANTIC_SIMILARITY");
@@ -208,6 +221,7 @@ export async function runPipeline(opts: {
   return {
     cards: sorted.map((c, position) => ({ front: c.front, back: c.back, topic: c.topic, kind: c.kind, sourcePage: c.sourcePage, position, importance: c.importance })),
     model,
+    skippedConcepts,
   };
 }
 

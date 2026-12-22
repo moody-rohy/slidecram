@@ -8,7 +8,7 @@ vi.mock("@/lib/ai/pipeline", () => ({
   PipelineError: class extends Error {},
   runPipeline: async () => {
     if (pipeline.fail) throw new Error("AI down");
-    return { model: "fake", cards: [{ front: "a", back: "b", topic: "t", kind: "definition", sourcePage: 1, position: 0 }] };
+    return { model: "fake", skippedConcepts: 0, cards: [{ front: "a", back: "b", topic: "t", kind: "definition", sourcePage: 1, position: 0 }] };
   },
 }));
 vi.mock("@/lib/ai/gemini", () => ({ AiError: class extends Error {}, generateJson: async () => ({ data: { pages: [] } }) }));
